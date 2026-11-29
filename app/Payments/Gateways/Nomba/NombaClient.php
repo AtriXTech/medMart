@@ -9,6 +9,7 @@ use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 
 final class NombaClient
 {
@@ -17,8 +18,7 @@ final class NombaClient
     public function __construct(
         private readonly NombaConfig $config,
         private readonly NombaTokenStore $tokens,
-    ) {
-    }
+    ) {}
 
     public function get(string $uri, array $query = []): array
     {
@@ -37,7 +37,7 @@ final class NombaClient
                 $request = $this->http($this->tokens->accessToken());
 
                 $response = $method === 'get'
-                    ? $request->retry(2, 200, static fn (mixed $exception): bool => $exception instanceof ConnectionException, false)->get($uri, $data)
+                    ? $request->retry(2, 200, static fn(mixed $exception): bool => $exception instanceof ConnectionException, false)->get($uri, $data)
                     : $request->post($uri, $data);
             } catch (ConnectionException $exception) {
                 throw GatewayException::ambiguous('Unable to reach Nomba.', null, $exception);
@@ -71,7 +71,17 @@ final class NombaClient
         $status = $response->status();
         $body = $response->json();
 
+        // if ($status >= 500 || in_array($status, [401, 403, 408, 429], true) || ! is_array($body)) {
+        //     throw GatewayException::ambiguous('Nomba is unavailable or refused the request.', $status);
+        // }
         if ($status >= 500 || in_array($status, [401, 403, 408, 429], true) || ! is_array($body)) {
+            Log::warning('Nomba request not accepted.', [
+                'http_status' => $status,
+                'nomba_code' => is_array($body) ? ($body['code'] ?? null) : null,
+                'nomba_description' => is_array($body) ? ($body['description'] ?? null) : null,
+                'body_snippet' => is_array($body) ? null : mb_substr(strip_tags((string) $response->body()), 0, 300),
+            ]);
+
             throw GatewayException::ambiguous('Nomba is unavailable or refused the request.', $status);
         }
 
