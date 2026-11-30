@@ -35,17 +35,17 @@ final class SettlementServiceProvider extends ServiceProvider
         Payment::observe(PaymentObserver::class);
         Order::observe(OrderObserver::class);
 
-        if ($this->app->runningInConsole()) {
-            $this->commands([
-                RecordPaymentsCommand::class,
-                PromoteEligiblePaymentsCommand::class,
-                CreateSettlementsCommand::class,
-                ReconcileTransfersCommand::class,
-                ReconcileLedgerCommand::class,
-                CreateAdminTokenCommand::class,
-                SeedTestDataCommand::class,
-            ]);
+        $this->commands([
+            RecordPaymentsCommand::class,
+            PromoteEligiblePaymentsCommand::class,
+            CreateSettlementsCommand::class,
+            ReconcileTransfersCommand::class,
+            ReconcileLedgerCommand::class,
+            CreateAdminTokenCommand::class,
+            SeedTestDataCommand::class,
+        ]);
 
+        if ($this->app->runningInConsole()) {
             $this->publishes([
                 __DIR__ . '/Config/settlement.php' => config_path('settlement.php'),
             ], 'settlement-config');
