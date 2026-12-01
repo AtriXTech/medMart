@@ -222,6 +222,7 @@
  
      <div class="max-w-6xl mx-auto border-t border-white/10 mt-12 pt-6">
         <p class="font-inter text-white/40 text-xs text-center">© 2026 MedMart</p>
+        <p class="font-inter text-white/40 text-xs text-center">MedMart powered by MedMart LTD(RC10008894).</p>
      </div>
    </footer>
       <button onclick="window.scrollTo({top:0, behavior:'smooth'})" aria-label="Scroll to top" class="fixed bottom-6 right-6 md:bottom-8 md:right-8 z-50 h-11 w-11 md:h-12 md:w-12 rounded-full bg-gradient-to-r from-[#2775E4] to-[#08AEBC] text-white shadow-lg shadow-[#2775E4]/30 hover:scale-[1.05] active:scale-95 transition cursor-pointer flex items-center justify-center">
