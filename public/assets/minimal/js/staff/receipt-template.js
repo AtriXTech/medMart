@@ -136,18 +136,18 @@ window.MedMartReceipt = (function () {
       </table>
 
       <div class="mt-4 space-y-1.5 text-right">
-        <p class="font-inter text-[13px] text-[#171E26]/70">Subtotal: <strong class="text-[#000000]">${formatCurrency(subtotal)}</strong></p>
+        <p class="font-inter text-[13px] text-[#171E26]">Subtotal: <strong class="text-[#000000]">${formatCurrency(subtotal)}</strong></p>
         ${discountValue > 0 ? `<p class="font-inter text-[13px] text-[#000000]/70">Discount: <strong class="text-[#000000]">-${formatCurrency(discountValue)}</strong></p>` : ''}
         <p class="font-manrope text-lg font-extrabold text-[#000000] capitalize">${totalLabel}: ${formatCurrency(total)}</p>
-        ${status ? `<p class="font-inter text-[13px] text-[#000000]/70">Status: <strong class="text-[#000000] capitalize">${humanize(status)}</strong></p>` : ''}
+        ${status ? `<p class="font-inter text-[13px] text-[#000000]">Status: <strong class="text-[#000000] capitalize">${humanize(status)}</strong></p>` : ''}
       </div>
 
       <hr class="border-t border-dashed border-[#000000] my-4">
 
       <div class="text-center space-y-1">
-        <p class="font-inter text-[12px] text-[#000000]/60">Thanks for your patronage. Call again!</p>
-        <p class="font-inter text-[11px] text-[#000000]/45">Goods bought in good condition are not returnable.</p>
-        <p class="font-inter text-[11px] font-semibold text-[#000000]/50 mt-2">Powered by MedMartweb.com</p>
+        <p class="font-inter text-[12px] text-[#000000]">Thanks for your patronage. Call again!</p>
+        <p class="font-inter text-[11px] text-[#000000]">Goods bought in good condition are not returnable.</p>
+        <p class="font-inter text-[11px] font-semibold text-[#000000] mt-2">Powered by MedMartweb.com</p>
       </div>
     `;
   }
