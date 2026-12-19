@@ -107,16 +107,16 @@ window.MedMartReceipt = (function () {
 
       <div class="space-y-1 mb-4">
         <div class="flex justify-between font-inter text-[13px] text-[#000000]">
-          <span>Invoice ID</span><strong class="text-[#000000]">#${invoiceId}</strong>
+          <span class='font-extrabold'>Invoice ID</span><strong class="text-[#000000]">#${invoiceId}</strong>
         </div>
         ${customerName ? `<div class="flex justify-between font-inter text-[13px] text-[#000000]">
-          <span>Customer</span><strong class="text-[#000000]">${customerName}</strong>
+          <span class='font-extrabold'>Customer</span><strong class="text-[#000000]">${customerName}</strong>
         </div>` : ''}
         <div class="flex justify-between font-inter text-[13px] text-[#000000]">
-          <span>Cashier</span><strong class="text-[#000000]">${cashierName}</strong>
+          <span class='font-extrabold'>Cashier</span><strong class="text-[#000000]">${cashierName}</strong>
         </div>
         <div class="flex justify-between font-inter text-[13px] text-[#000000]">
-          <span>Date</span><strong class="text-[#000000]">${formatDate(date)}</strong>
+          <span class='font-extrabold'>Date</span><strong class="text-[#000000]">${formatDate(date)}</strong>
         </div>
       </div>
 
@@ -125,18 +125,18 @@ window.MedMartReceipt = (function () {
       <table class="w-full">
         <thead>
           <tr class="border-b border-[#EAF1FB]">
-            <th class="py-2 text-left font-inter text-[11px] font-semibold uppercase tracking-wide text-[#000000]">S/N</th>
-            <th class="py-2 text-left font-inter text-[11px] font-semibold uppercase tracking-wide text-[#000000]">Item</th>
-            <th class="py-2 text-center font-inter text-[11px] font-semibold uppercase tracking-wide text-[#000000]">Qty</th>
-            <th class="py-2 text-right font-inter text-[11px] font-semibold uppercase tracking-wide text-[#000000]">Rate</th>
-            <th class="py-2 text-right font-inter text-[11px] font-semibold uppercase tracking-wide text-[#000000]">Amount</th>
+            <th class="py-2 text-left font-inter text-[11px]  font-extrabold uppercase tracking-wide text-[#000000]">S/N</th>
+            <th class="py-2 text-left font-inter text-[11px]  font-extrabold uppercase tracking-wide text-[#000000]">Item</th>
+            <th class="py-2 text-center font-inter text-[11px]font-extrabold uppercase tracking-wide text-[#000000]">Qty</th>
+            <th class="py-2 text-right font-inter text-[11px] font-extrabold uppercase tracking-wide text-[#000000]">Rate</th>
+            <th class="py-2 text-right font-inter text-[11px] font-extrabold uppercase tracking-wide text-[#000000]">Amount</th>
           </tr>
         </thead>
         <tbody>${itemsHtml}</tbody>
       </table>
 
       <div class="mt-4 space-y-1.5 text-right">
-        <p class="font-inter text-[13px] text-[#171E26]">Subtotal: <strong class="text-[#000000]">${formatCurrency(subtotal)}</strong></p>
+        <p class="font-extrabold font-inter text-[13px] text-[#171E26]">Subtotal: <strong class="text-[#000000]">${formatCurrency(subtotal)}</strong></p>
         ${discountValue > 0 ? `<p class="font-inter text-[13px] text-[#000000]/70">Discount: <strong class="text-[#000000]">-${formatCurrency(discountValue)}</strong></p>` : ''}
         <p class="font-manrope text-lg font-extrabold text-[#000000] capitalize">${totalLabel}: ${formatCurrency(total)}</p>
         ${status ? `<p class="font-inter text-[13px] text-[#000000]">Status: <strong class="text-[#000000] capitalize">${humanize(status)}</strong></p>` : ''}
@@ -145,9 +145,9 @@ window.MedMartReceipt = (function () {
       <hr class="border-t border-dashed border-[#000000] my-4">
 
       <div class="text-center space-y-1">
-        <p class="font-inter text-[12px] text-[#000000]">Thanks for your patronage. Call again!</p>
-        <p class="font-inter text-[11px] text-[#000000]">Goods bought in good condition are not returnable.</p>
-        <p class="font-inter text-[11px] font-semibold text-[#000000] mt-2">Powered by MedMartweb.com</p>
+        <p class="font-extrabold text-[12px] text-[#000000]">Thanks for your patronage. Call again!</p>
+        <p class="font-extrabold text-[11px] text-[#000000]">Goods bought in good condition are not returnable.</p>
+        <p class="font-extrabold text-[11px] font-semibold text-[#000000] mt-2">Powered by MedMartweb.com</p>
       </div>
     `;
   }
