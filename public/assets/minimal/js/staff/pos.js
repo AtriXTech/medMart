@@ -481,7 +481,7 @@ async function showReceipt(sale) {
 
   const pharmacy = await MedMartReceipt.loadPharmacy();
 
-    const receiptHtml = MedMartReceipt.render({
+   const receiptHtml = MedMartReceipt.render({
     pharmacy,
     invoiceId: sale.id,
     cashierName: sale.cashier || MedMartReceipt.getCashierName(),
@@ -497,6 +497,7 @@ async function showReceipt(sale) {
 
   receiptContent.innerHTML = receiptHtml;
   posReceiptPrintContent.innerHTML = receiptHtml;
+  receiptModal.style.display = 'flex';
 }
 
 productSearchInput.addEventListener('input', function() {
