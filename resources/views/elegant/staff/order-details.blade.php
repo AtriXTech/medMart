@@ -218,7 +218,7 @@
 
                 #order-receipt-printable,
                 #order-receipt-printable * {
-                    -webkit-text-stroke: 0.35px #000;
+                    -webkit-text-stroke: 0.5px #000;
                     color: #000 !important;
                     -webkit-print-color-adjust: exact;
                     print-color-adjust: exact;

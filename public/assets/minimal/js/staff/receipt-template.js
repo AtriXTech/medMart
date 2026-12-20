@@ -75,7 +75,7 @@ window.MedMartReceipt = (function () {
 
   function infoRow(label, value) {
     return `<div class="flex justify-between font-inter text-[13px] font-extrabold text-[#000000]">
-          <span class='font-extrabold'>${label}</span><strong class="font-extrabold text-[#000000]">${value}</strong>
+          <span class='font-extrabold'>${label} :</span><strong class="font-extrabold text-[#000000]">${value}</strong>
         </div>`;
   }
 
