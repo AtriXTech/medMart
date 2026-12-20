@@ -172,11 +172,17 @@
     <div id="pos-receipt-print-content"></div>
 </div>
 
-    <style>
+   <style>
     @media print {
+        html, body {
+            margin: 0 !important;
+            padding: 0 !important;
+            width: 100% !important;
+            min-width: 0 !important;
+        }
+
         body * { visibility: hidden; }
 
-        /* the modal is only an on-screen preview; paper output comes from #pos-receipt-printable */
         #receipt-modal { display: none !important; }
 
         #pos-receipt-printable, #pos-receipt-printable * { visibility: visible; }
@@ -185,7 +191,18 @@
             position: absolute;
             top: 0;
             left: 0;
+            right: 0;
+            width: 100vw !important;
+            max-width: none !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            box-sizing: border-box;
+        }
+        #pos-receipt-print-content {
             width: 100%;
+            max-width: none;
+            margin: 0;
+            padding: 0;
         }
     }
 </style>
