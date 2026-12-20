@@ -33,7 +33,7 @@
     Updated to those real tokens so this modal finally matches the rest
     of the app (e.g. the logout confirm modal on /customer/extra).
 */
-
+const posReceiptPrintContent = document.getElementById('pos-receipt-print-content');
 const posError = document.getElementById('pos-error');
 const posContent = document.getElementById('pos-content');
 const productSearchInput = document.getElementById('pos-product-search');
@@ -481,7 +481,7 @@ async function showReceipt(sale) {
 
   const pharmacy = await MedMartReceipt.loadPharmacy();
 
-  receiptContent.innerHTML = MedMartReceipt.render({
+    const receiptHtml = MedMartReceipt.render({
     pharmacy,
     invoiceId: sale.id,
     cashierName: sale.cashier || MedMartReceipt.getCashierName(),
@@ -495,7 +495,8 @@ async function showReceipt(sale) {
     status: sale.status,
   });
 
-  receiptModal.style.display = 'flex';
+  receiptContent.innerHTML = receiptHtml;
+  posReceiptPrintContent.innerHTML = receiptHtml;
 }
 
 productSearchInput.addEventListener('input', function() {

@@ -167,34 +167,28 @@
         </div>
     </div>
 
+    {{-- Print-only receipt: same mechanism as #order-receipt-printable on order details --}}
+<div id="pos-receipt-printable" class="hidden">
+    <div id="pos-receipt-print-content"></div>
+</div>
+
     <style>
-        @media print {
-    body * { visibility: hidden; }
+    @media print {
+        body * { visibility: hidden; }
 
-    /* neutralise the fixed/flex modal wrapper so the receipt flows and paginates normally */
-    #receipt-modal {
-        position: static !important;
-        display: block !important;
-        padding: 0 !important;
-        background: none !important;
-        overflow: visible !important;
+        /* the modal is only an on-screen preview; paper output comes from #pos-receipt-printable */
+        #receipt-modal { display: none !important; }
+
+        #pos-receipt-printable, #pos-receipt-printable * { visibility: visible; }
+        #pos-receipt-printable {
+            display: block !important;
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+        }
     }
-
-    #receipt-printable, #receipt-printable * { visibility: visible; }
-    #receipt-printable {
-        position: absolute;
-        top: 0;
-        left: 0;
-        width: 100%;
-        max-height: none;
-        overflow: visible;
-        box-shadow: none;
-        border: none;
-    }
-    .receipt-no-print { display: none !important; }
-}
-    </style>
-
+</style>
     <x-slot:scripts>
         <script src="{{ asset('assets/minimal/js/staff/receipt-template.js') }}"></script>
         <script src="{{ asset('assets/minimal/js/staff/pos.js') }}"></script>
