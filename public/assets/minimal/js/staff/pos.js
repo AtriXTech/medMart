@@ -494,10 +494,10 @@ async function showReceipt(sale) {
     paymentMethod: sale.payment_method,
     status: sale.status,
   });
-
+receiptModal.style.display = 'flex';
   receiptContent.innerHTML = receiptHtml;
   posReceiptPrintContent.innerHTML = receiptHtml;
-  receiptModal.style.display = 'flex';
+  
 }
 
 productSearchInput.addEventListener('input', function() {
