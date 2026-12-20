@@ -3,6 +3,9 @@
   Included by BOTH pos.blade.php and order-details.blade.php (loaded before
   pos.js / order-details.js) so the invoice layout lives in one place.
 
+  The receipt adapts to the width it is rendered in (58mm roll, 80mm roll,
+  A4/A5 sheet, on-screen preview) using CSS container queries.
+
   Usage:
     const pharmacy = await MedMartReceipt.loadPharmacy();
     const html = MedMartReceipt.render({
@@ -25,6 +28,46 @@ window.MedMartReceipt = (function () {
   const DEFAULT_PHARMACY = { name: 'MedMart Pharmacy', address: '', phone: '' };
   const currencyFormatter = new Intl.NumberFormat();
   let pharmacyPromise = null;
+
+  // Injected once. Scales the receipt to the width of whatever it is rendered in
+  // (58mm roll, 80mm roll, A4/A5 sheet, on-screen preview).
+  function injectStyles() {
+    if (document.getElementById('medmart-receipt-styles')) return;
+    const style = document.createElement('style');
+    style.id = 'medmart-receipt-styles';
+    style.textContent = `
+      .medmart-receipt-wrap { container-type: inline-size; width: 100%; }
+      .medmart-receipt { width: 100%; max-width: 100%; overflow-wrap: anywhere; }
+      .medmart-receipt table { table-layout: auto; width: 100%; }
+
+      /* ~80mm thermal paper */
+      @container (max-width: 340px) {
+        .medmart-receipt h3 { font-size: 15px !important; }
+        .medmart-receipt p, .medmart-receipt span, .medmart-receipt strong,
+        .medmart-receipt td { font-size: 11.5px !important; }
+        .medmart-receipt th { font-size: 10px !important; }
+        .medmart-receipt .text-lg { font-size: 14px !important; }
+      }
+
+      /* ~58mm thermal paper */
+      @container (max-width: 230px) {
+        .medmart-receipt h3 { font-size: 13px !important; }
+        .medmart-receipt p, .medmart-receipt span, .medmart-receipt strong,
+        .medmart-receipt td { font-size: 10px !important; }
+        .medmart-receipt th { font-size: 9px !important; }
+        .medmart-receipt .text-lg { font-size: 12px !important; }
+        /* drop the S/N column to save space */
+        .medmart-receipt th:nth-child(1), .medmart-receipt td:nth-child(1) { display: none; }
+        .medmart-receipt .flex.justify-between { flex-wrap: wrap; gap: 0 6px; }
+      }
+
+      /* wide paper (A4/A5): keep the receipt readable, not stretched */
+      @container (min-width: 600px) {
+        .medmart-receipt { max-width: 560px; margin: 0 auto; }
+      }
+    `;
+    document.head.appendChild(style);
+  }
 
   function formatCurrency(amount) {
     return '₦' + currencyFormatter.format(Number(amount || 0));
@@ -80,6 +123,7 @@ window.MedMartReceipt = (function () {
   }
 
   function render({ pharmacy, invoiceId, cashierName, customerName, date, items, subtotal, discountTotal, total, paymentMethod, status }) {
+    injectStyles();
     const ph = pharmacy || DEFAULT_PHARMACY;
 
     const itemsHtml = (items || []).map(function (item, index) {
@@ -96,7 +140,8 @@ window.MedMartReceipt = (function () {
     const discountValue = Number(discountTotal || 0);
 
     return `
-      <div class="font-extrabold">
+      <div class="medmart-receipt-wrap">
+      <div class="medmart-receipt font-extrabold">
       <div class="text-center mb-4">
         <h3 class="font-manrope font-extrabold text-[18px] text-[#000000]">${esc(ph.name)}</h3>
         ${ph.address ? `<p class="font-inter font-extrabold text-[12px] text-[#000000] mt-1">${esc(ph.address)}</p>` : ''}
@@ -138,6 +183,7 @@ window.MedMartReceipt = (function () {
         <p class="font-extrabold text-[12px] text-[#000000]">Thanks for your patronage. Call again!</p>
         <p class="font-extrabold text-[11px] text-[#000000]">Goods bought in good condition are not returnable.</p>
         <p class="font-extrabold text-[11px] text-[#000000] mt-2">Powered by MedMartweb.com</p>
+      </div>
       </div>
       </div>
     `;
