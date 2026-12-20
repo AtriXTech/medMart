@@ -168,21 +168,31 @@
     </div>
 
     <style>
-        /* Print only the receipt card when the browser print dialog is triggered */
         @media print {
-            body * { visibility: hidden; }
-            #receipt-printable, #receipt-printable * { visibility: visible; }
-            #receipt-printable {
-                position: absolute;
-                top: 0;
-                left: 0;
-                width: 100%;
-                max-height: none;
-                box-shadow: none;
-                border: none;
-            }
-            .receipt-no-print { display: none !important; }
-        }
+    body * { visibility: hidden; }
+
+    /* neutralise the fixed/flex modal wrapper so the receipt flows and paginates normally */
+    #receipt-modal {
+        position: static !important;
+        display: block !important;
+        padding: 0 !important;
+        background: none !important;
+        overflow: visible !important;
+    }
+
+    #receipt-printable, #receipt-printable * { visibility: visible; }
+    #receipt-printable {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        max-height: none;
+        overflow: visible;
+        box-shadow: none;
+        border: none;
+    }
+    .receipt-no-print { display: none !important; }
+}
     </style>
 
     <x-slot:scripts>
