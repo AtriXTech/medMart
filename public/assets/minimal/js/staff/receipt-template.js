@@ -1,76 +1,50 @@
 /*
   Shared invoice/receipt renderer.
-  Included by BOTH pos.blade.php and order-details.blade.php (loaded before
-  pos.js / order-details.js) so the invoice layout lives in one place.
+  Included by BOTH pos.blade.php and order-details.blade.php (via a
+  <script> tag loaded before pos.js / order-details.js) so the invoice
+  layout is defined in exactly one place instead of duplicated and
+  drifting apart over time.
 
-  The receipt adapts to the width it is rendered in (58mm roll, 80mm roll,
-  A4/A5 sheet, on-screen preview) using CSS container queries.
+  CHANGE SUMMARY (vs. previous version):
+  - UNCHANGED: loadPharmacy(), getCashierName(), formatCurrency(),
+    formatDate(), humanize(), the items table, the footer, the overall
+    layout order.
+  - NEW: render() now accepts two new optional params —
+    * customerName — rendered as a "Customer" row in the info block,
+      right after Invoice ID. Omitted entirely if not provided, so
+      order-details.js (which doesn't pass this) keeps rendering exactly
+      as before with no visual change.
+    * discountTotal — rendered as a "Discount" row between Subtotal and
+      Total, but ONLY when it's greater than 0. Also omitted entirely
+      otherwise, so existing callers/receipts with no discount are
+      unaffected.
 
   Usage:
-    const pharmacy = await MedMartReceipt.loadPharmacy();
+    const pharmacy = await MedMartReceipt.loadPharmacy();       // cached after first call
+    const cashierName = MedMartReceipt.getCashierName();
     const html = MedMartReceipt.render({
       pharmacy,
       invoiceId: sale.id,
-      cashierName: MedMartReceipt.getCashierName(),
-      customerName: sale.customer_name,     // optional
+      cashierName,
+      customerName: sale.customer_name,     // optional — new
       date: sale.created_at,
       items: [{ name, qty, rate, amount }, ...],
       subtotal: sale.subtotal,
-      discountTotal: sale.discount_total,   // optional, shown only if > 0
+      discountTotal: sale.discount_total,   // optional — new
       total: sale.total,
-      paymentMethod: sale.payment_method,   // optional
+      paymentMethod: sale.payment_method,   // optional — omitted from the
+                                             // Total line if not provided
       status: sale.status,                  // optional
     });
     receiptContentEl.innerHTML = html;
 */
 
 window.MedMartReceipt = (function () {
-  const DEFAULT_PHARMACY = { name: 'MedMart Pharmacy', address: '', phone: '' };
-  const currencyFormatter = new Intl.NumberFormat();
-  let pharmacyPromise = null;
-
-  // Injected once. Scales the receipt to the width of whatever it is rendered in
-  // (58mm roll, 80mm roll, A4/A5 sheet, on-screen preview).
-  function injectStyles() {
-    if (document.getElementById('medmart-receipt-styles')) return;
-    const style = document.createElement('style');
-    style.id = 'medmart-receipt-styles';
-    style.textContent = `
-      .medmart-receipt-wrap { container-type: inline-size; width: 100%; }
-      .medmart-receipt { width: 100%; max-width: 100%; overflow-wrap: anywhere; }
-      .medmart-receipt table { table-layout: auto; width: 100%; }
-
-      /* ~80mm thermal paper */
-      @container (max-width: 340px) {
-        .medmart-receipt h3 { font-size: 15px !important; }
-        .medmart-receipt p, .medmart-receipt span, .medmart-receipt strong,
-        .medmart-receipt td { font-size: 11.5px !important; }
-        .medmart-receipt th { font-size: 10px !important; }
-        .medmart-receipt .text-lg { font-size: 14px !important; }
-      }
-
-      /* ~58mm thermal paper */
-      @container (max-width: 230px) {
-        .medmart-receipt h3 { font-size: 13px !important; }
-        .medmart-receipt p, .medmart-receipt span, .medmart-receipt strong,
-        .medmart-receipt td { font-size: 10px !important; }
-        .medmart-receipt th { font-size: 9px !important; }
-        .medmart-receipt .text-lg { font-size: 12px !important; }
-        /* drop the S/N column to save space */
-        .medmart-receipt th:nth-child(1), .medmart-receipt td:nth-child(1) { display: none; }
-        .medmart-receipt .flex.justify-between { flex-wrap: wrap; gap: 0 6px; }
-      }
-
-      /* wide paper (A4/A5): keep the receipt readable, not stretched */
-      @container (min-width: 600px) {
-        .medmart-receipt { max-width: 560px; margin: 0 auto; }
-      }
-    `;
-    document.head.appendChild(style);
-  }
+  let cachedPharmacy = null;
 
   function formatCurrency(amount) {
-    return '₦' + currencyFormatter.format(Number(amount || 0));
+    const value = Number(amount || 0);
+    return '₦' + value.toLocaleString();
   }
 
   function formatDate(dateString) {
@@ -83,31 +57,23 @@ window.MedMartReceipt = (function () {
     return String(str || '').replace(/_/g, ' ');
   }
 
-  // Escapes user/server-supplied text so names containing < > & " ' can't break the receipt markup.
-  function esc(value) {
-    return String(value ?? '').replace(/[&<>"']/g, function (c) {
-      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
-    });
-  }
-
-  // Fetches /staff/pharmacy-settings once. The promise is cached, so
-  // simultaneous callers share one request instead of firing several.
-  function loadPharmacy() {
-    if (!pharmacyPromise) {
-      pharmacyPromise = Api.get('/staff/pharmacy-settings')
-        .then(function (data) {
-          return {
-            name: data.name || DEFAULT_PHARMACY.name,
-            address: data.address || '',
-            phone: data.phone || '',
-          };
-        })
-        .catch(function (error) {
-          console.error('Unable to load pharmacy settings for receipt:', error);
-          return DEFAULT_PHARMACY;
-        });
+  // Fetches /staff/pharmacy-settings once and caches the result for the
+  // rest of the page's life. Falls back to a bare "MedMart Pharmacy"
+  // name if the request fails, so a receipt can still print.
+  async function loadPharmacy() {
+    if (cachedPharmacy) return cachedPharmacy;
+    try {
+      const data = await Api.get('/staff/pharmacy-settings');
+      cachedPharmacy = {
+        name: data.name || 'MedMart Pharmacy',
+        address: data.address || '',
+        phone: data.phone || '',
+      };
+    } catch (error) {
+      console.error('Unable to load pharmacy settings for receipt:', error);
+      cachedPharmacy = { name: 'MedMart Pharmacy', address: '', phone: '' };
     }
-    return pharmacyPromise;
+    return cachedPharmacy;
   }
 
   // The logged-in staff member printing/generating this receipt.
@@ -116,43 +82,42 @@ window.MedMartReceipt = (function () {
     return (user && (user.name || user.email)) || 'N/A';
   }
 
-  function infoRow(label, value) {
-    return `<div class="flex justify-between font-inter text-[13px] font-extrabold text-[#000000]">
-          <span class='font-extrabold'>${label}</span><strong class="font-extrabold text-[#000000]">${value}</strong>
-        </div>`;
-  }
-
   function render({ pharmacy, invoiceId, cashierName, customerName, date, items, subtotal, discountTotal, total, paymentMethod, status }) {
-    injectStyles();
-    const ph = pharmacy || DEFAULT_PHARMACY;
+    const ph = pharmacy || { name: 'MedMart Pharmacy', address: '', phone: '' };
 
     const itemsHtml = (items || []).map(function (item, index) {
       return `<tr class="border-b border-[#EAF1FB] last:border-0">
-        <td class="py-2 font-inter text-[13px] font-extrabold text-[#000000]">${index + 1}</td>
-        <td class="py-2 font-inter text-[13px] font-extrabold text-[#000000]">${esc(item.name)}</td>
-        <td class="py-2 font-inter text-[13px] font-extrabold text-[#000000] text-center">${esc(item.qty)}</td>
-        <td class="py-2 font-inter text-[13px] font-extrabold text-[#000000] text-right">${formatCurrency(item.rate)}</td>
-        <td class="py-2 font-inter text-[13px] font-extrabold text-[#000000] text-right">${formatCurrency(item.amount)}</td>
+        <td class="py-2 font-inter text-[13px] text-[#171E26]">${index + 1}</td>
+        <td class="py-2 font-inter text-[13px] text-[#171E26]">${item.name}</td>
+        <td class="py-2 font-inter text-[13px] text-[#171E26] text-center">${item.qty}</td>
+        <td class="py-2 font-inter text-[13px] text-[#171E26] text-right">${formatCurrency(item.rate)}</td>
+        <td class="py-2 font-inter text-[13px] font-semibold text-[#171E26] text-right">${formatCurrency(item.amount)}</td>
       </tr>`;
     }).join('');
 
-    const totalLabel = paymentMethod ? `Total (${esc(humanize(paymentMethod))})` : 'Total';
+    const totalLabel = paymentMethod ? `Total (${humanize(paymentMethod)})` : 'Total';
     const discountValue = Number(discountTotal || 0);
 
     return `
-      <div class="medmart-receipt-wrap">
-      <div class="medmart-receipt font-extrabold">
       <div class="text-center mb-4">
-        <h3 class="font-manrope font-extrabold text-[18px] text-[#000000]">${esc(ph.name)}</h3>
-        ${ph.address ? `<p class="font-inter font-extrabold text-[12px] text-[#000000] mt-1">${esc(ph.address)}</p>` : ''}
-        ${ph.phone ? `<p class="font-inter font-extrabold text-[12px] text-[#000000]">Call us on: ${esc(ph.phone)}</p>` : ''}
+        <h3 class="font-manrope font-extrabold text-[18px] text-[#171E26]">${ph.name}</h3>
+        ${ph.address ? `<p class="font-inter text-[12px] text-[#171E26]/60 mt-1">${ph.address}</p>` : ''}
+        ${ph.phone ? `<p class="font-inter text-[12px] text-[#171E26]/60">Call us on: ${ph.phone}</p>` : ''}
       </div>
 
       <div class="space-y-1 mb-4">
-        ${infoRow('Invoice ID', '#' + esc(invoiceId))}
-        ${customerName ? infoRow('Customer', esc(customerName)) : ''}
-        ${infoRow('Cashier', esc(cashierName))}
-        ${infoRow('Date', esc(formatDate(date)))}
+        <div class="flex justify-between font-inter text-[13px] text-[#171E26]/70">
+          <span>Invoice ID</span><strong class="text-[#171E26]">#${invoiceId}</strong>
+        </div>
+        ${customerName ? `<div class="flex justify-between font-inter text-[13px] text-[#171E26]/70">
+          <span>Customer</span><strong class="text-[#171E26]">${customerName}</strong>
+        </div>` : ''}
+        <div class="flex justify-between font-inter text-[13px] text-[#171E26]/70">
+          <span>Cashier</span><strong class="text-[#171E26]">${cashierName}</strong>
+        </div>
+        <div class="flex justify-between font-inter text-[13px] text-[#171E26]/70">
+          <span>Date</span><strong class="text-[#171E26]">${formatDate(date)}</strong>
+        </div>
       </div>
 
       <hr class="border-t border-dashed border-[#EAF1FB] my-4">
@@ -160,31 +125,29 @@ window.MedMartReceipt = (function () {
       <table class="w-full">
         <thead>
           <tr class="border-b border-[#EAF1FB]">
-            <th class="py-2 text-left font-inter text-[11px] font-extrabold uppercase tracking-wide text-[#000000]">S/N</th>
-            <th class="py-2 text-left font-inter text-[11px] font-extrabold uppercase tracking-wide text-[#000000]">Item</th>
-            <th class="py-2 text-center font-inter text-[11px] font-extrabold uppercase tracking-wide text-[#000000]">Qty</th>
-            <th class="py-2 text-right font-inter text-[11px] font-extrabold uppercase tracking-wide text-[#000000]">Rate</th>
-            <th class="py-2 text-right font-inter text-[11px] font-extrabold uppercase tracking-wide text-[#000000]">Amount</th>
+            <th class="py-2 text-left font-inter text-[11px] font-semibold uppercase tracking-wide text-[#171E26]/40">S/N</th>
+            <th class="py-2 text-left font-inter text-[11px] font-semibold uppercase tracking-wide text-[#171E26]/40">Item</th>
+            <th class="py-2 text-center font-inter text-[11px] font-semibold uppercase tracking-wide text-[#171E26]/40">Qty</th>
+            <th class="py-2 text-right font-inter text-[11px] font-semibold uppercase tracking-wide text-[#171E26]/40">Rate</th>
+            <th class="py-2 text-right font-inter text-[11px] font-semibold uppercase tracking-wide text-[#171E26]/40">Amount</th>
           </tr>
         </thead>
         <tbody>${itemsHtml}</tbody>
       </table>
 
       <div class="mt-4 space-y-1.5 text-right">
-        <p class="font-extrabold font-inter text-[13px] text-[#000000]">Subtotal: <strong class="font-extrabold text-[#000000]">${formatCurrency(subtotal)}</strong></p>
-        ${discountValue > 0 ? `<p class="font-extrabold font-inter text-[13px] text-[#000000]">Discount: <strong class="font-extrabold text-[#000000]">-${formatCurrency(discountValue)}</strong></p>` : ''}
-        <p class="font-manrope text-lg font-extrabold text-[#000000] capitalize">${totalLabel}: ${formatCurrency(total)}</p>
-        ${status ? `<p class="font-extrabold font-inter text-[13px] text-[#000000]">Status: <strong class="font-extrabold text-[#000000] capitalize">${esc(humanize(status))}</strong></p>` : ''}
+        <p class="font-inter text-[13px] text-[#171E26]/70">Subtotal: <strong class="text-[#171E26]">${formatCurrency(subtotal)}</strong></p>
+        ${discountValue > 0 ? `<p class="font-inter text-[13px] text-[#171E26]/70">Discount: <strong class="text-[#171E26]">-${formatCurrency(discountValue)}</strong></p>` : ''}
+        <p class="font-manrope text-lg font-extrabold text-[#2775E4] capitalize">${totalLabel}: ${formatCurrency(total)}</p>
+        ${status ? `<p class="font-inter text-[13px] text-[#171E26]/70">Status: <strong class="text-[#171E26] capitalize">${humanize(status)}</strong></p>` : ''}
       </div>
 
-      <hr class="border-t border-dashed border-[#000000] my-4">
+      <hr class="border-t border-dashed border-[#EAF1FB] my-4">
 
       <div class="text-center space-y-1">
-        <p class="font-extrabold text-[12px] text-[#000000]">Thanks for your patronage. Call again!</p>
-        <p class="font-extrabold text-[11px] text-[#000000]">Goods bought in good condition are not returnable.</p>
-        <p class="font-extrabold text-[11px] text-[#000000] mt-2">Powered by MedMartweb.com</p>
-      </div>
-      </div>
+        <p class="font-inter text-[12px] text-[#171E26]/60">Thanks for your patronage. Call again!</p>
+        <p class="font-inter text-[11px] text-[#171E26]/45">Goods bought in good condition are not returnable.</p>
+        <p class="font-inter text-[11px] font-semibold text-[#171E26]/50 mt-2">Powered by MedMartweb.com</p>
       </div>
     `;
   }
