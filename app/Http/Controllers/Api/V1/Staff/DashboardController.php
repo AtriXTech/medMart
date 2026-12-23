@@ -13,6 +13,7 @@ use App\Models\Product;
 use App\Models\Sale;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
+use App\Enums\PaymentStatus;
 
 class DashboardController extends Controller
 {
@@ -53,6 +54,8 @@ class DashboardController extends Controller
             'customer_orders_today' => [
                 'count' => Order::whereDate('created_at', today())->count(),
                 'total' => (float) Order::whereDate('created_at', today())->sum('total'),
+                'paid_count' => Order::whereDate('created_at', today())->where('payment_status', PaymentStatus::Paid)->count(),
+                'paid_total' => (float) Order::whereDate('created_at', today())->where('payment_status', PaymentStatus::Paid)->sum('total'),
             ],
         ]);
     }

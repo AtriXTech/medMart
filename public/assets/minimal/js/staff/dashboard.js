@@ -89,6 +89,15 @@ function humanizeStatus(status) {
     .join(' ');
 }
 
+function escapeHtml(value) {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 // Defensive: the API spec types by_status/by_status_today as a STRING, but
 // the data is logically a map of status -> count. Handles both a real
 // object and a JSON-encoded string so the chart doesn't silently break
@@ -248,11 +257,11 @@ function operationalCard(label, value, icon, kind, href) {
 
 function renderPrimaryStats(data) {
   const wrap = document.getElementById('stat-grid-primary');
-  console.log(data)
-  const ordersToday = Number(data.orders.today_total || 0);
-  const revenueToday = Number(data.customer_orders_today.total || 0) + Number(data.pos_sales_today.total || 0);
-  const combinedRevenueToday = Number(data.customer_orders_today.total || 0) + Number(data.pos_sales_today.total || 0);
-  const avgOrderValueToday = ordersToday > 0 ? formatCurrency(revenueToday / ordersToday) : formatCurrency(0);
+  // console.log(data)
+    const revenueToday = Number(data.customer_orders_today.paid_total || 0) + Number(data.pos_sales_today.total || 0);
+  const combinedRevenueToday = Number(data.customer_orders_today.paid_total || 0) + Number(data.pos_sales_today.total || 0);
+  const paidSalesToday = Number(data.customer_orders_today.paid_count || 0) + Number(data.pos_sales_today.count || 0);
+  const avgOrderValueToday = paidSalesToday > 0 ? formatCurrency(revenueToday / paidSalesToday) : formatCurrency(0);
 
   wrap.innerHTML =
     primaryCard('Revenue Today', formatCurrency(combinedRevenueToday), 'ph-wallet', true) +
@@ -339,7 +348,7 @@ function renderPerformanceChart(data) {
   wrap.innerHTML = '<canvas id="perfCanvas" style="height:240px"></canvas>';
   const ctx = document.getElementById('perfCanvas').getContext('2d');
 
-  const customerTotal = Number(data.customer_orders_today.total || 0);
+    const customerTotal = Number(data.customer_orders_today.paid_total || 0);
   const posTotal = Number(data.pos_sales_today.total || 0);
 
   if (perfChart) perfChart.destroy();
@@ -413,7 +422,7 @@ function renderRecentOrders(orders) {
     const customerName = (o.customer && (o.customer.name || o.customer.username)) || 'Customer';
     return `<tr class="border-b border-[#F3F7FC] last:border-0 hover:bg-[#F9FBFE]">
       <td class="py-3 font-inter text-[13px] font-semibold text-[#171E26]">#${o.id}</td>
-      <td class="py-3 font-inter text-[13px] text-[#171E26]/70">${customerName}</td>
+      <td class="py-3 font-inter text-[13px] text-[#171E26]/70">${escapeHtml(customerName)}</td>
       <td class="py-3 font-inter text-[13px] font-semibold text-[#171E26]">${formatCurrency(o.total)}</td>
       <td class="py-3">${statusBadgeHtml(o.status)}</td>
       <td class="py-3 font-inter text-[12px] text-[#171E26]/45 whitespace-nowrap">${formatDate(o.created_at)}</td>
