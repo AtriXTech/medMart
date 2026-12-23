@@ -217,7 +217,7 @@
                 }
 
                 #sale-receipt-printable {
-                    zoom: 0.85;
+                    zoom: 0.6;
                 }
 
                 #order-receipt-printable,
