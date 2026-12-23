@@ -70,6 +70,10 @@
             <div class="flex items-center justify-between mb-5 sale-no-print">
                 <h3 class="font-manrope text-lg font-bold text-[#171E26]">Sale Details</h3>
                 <div class="flex items-center gap-2.5">
+                    <button type="button" id="share-sale-btn"
+                        class="rounded-lg border border-[#DBEBFB] px-3.5 py-2 font-inter text-[13px] font-semibold text-[#171E26] hover:bg-[#F7FAFD] transition flex items-center gap-1.5">
+                        <i class="ph ph-share-network text-base"></i> Share Receipt
+                    </button>
                     <button type="button" id="print-sale-btn"
                         class="rounded-lg border border-[#DBEBFB] px-3.5 py-2 font-inter text-[13px] font-semibold text-[#171E26] hover:bg-[#F7FAFD] transition flex items-center gap-1.5">
                         <i class="ph ph-printer text-base"></i> Print Receipt
@@ -85,12 +89,12 @@
                 {{-- Populated by sales.js — the on-screen management view --}}
             </div>
 
-            
+
         </div>
     </div>
     <div id="sale-receipt-printable" class="hidden">
-    <div id="sale-receipt-content"></div>
-</div>
+        <div id="sale-receipt-content"></div>
+    </div>
 
     <x-slot:scripts>
         {{-- Print scoping: identical technique used on the POS and Order Details

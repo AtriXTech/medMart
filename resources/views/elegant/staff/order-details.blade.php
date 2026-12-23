@@ -23,6 +23,12 @@
                                    hover:bg-[#F7FAFD] hover:border-[#2775E4] hover:text-[#2775E4] transition">
                         <i class="ph ph-printer text-base"></i> Print Receipt
                     </button>
+                    <button type="button" id="share-order-btn"
+                        class="btn btn-secondary inline-flex items-center gap-2 justify-center rounded-[0.65rem] px-4 py-2.5
+               font-inter text-[12.5px] font-semibold bg-white border border-[#DBEBFB] text-[#171E26]
+               hover:bg-[#F7FAFD] hover:border-[#2775E4] hover:text-[#2775E4] transition">
+                        <i class="ph ph-share-network text-base"></i> Share Receipt
+                    </button>
                     <a href="/staff/orders"
                         class="btn btn-secondary inline-flex items-center justify-center rounded-[0.65rem] px-4 py-2.5
                               font-inter text-[12.5px] font-semibold bg-white border border-[#DBEBFB] text-[#171E26]

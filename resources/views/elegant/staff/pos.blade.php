@@ -143,6 +143,10 @@
                     class="px-5 py-3 rounded-xl border border-[#DBEBFB] font-inter text-[14px] font-semibold text-[#171E26] hover:bg-[#F7FAFD] transition flex items-center gap-2">
                     <i class="ph ph-printer text-lg"></i> Print Receipt
                 </button>
+                <button type="button" id="share-receipt-btn"
+                    class="px-5 py-3 rounded-xl border border-[#DBEBFB] font-inter text-[14px] font-semibold text-[#171E26] hover:bg-[#F7FAFD] transition flex items-center gap-2">
+                    <i class="ph ph-share-network text-lg"></i> Share Receipt
+                </button>
                 <button type="button" id="new-sale-btn"
                     class="px-6 py-3 rounded-xl bg-gradient-to-r from-[#2775E4] to-[#08AEBC] text-white font-inter text-[14px] font-semibold shadow-sm hover:opacity-95 transition">
                     New Sale

@@ -62,6 +62,8 @@ const appModalBtn = document.getElementById('app-modal-btn');
 const posToast = document.getElementById('pos-toast');
 const posToastMessage = document.getElementById('pos-toast-message');
 let toastTimeout = null;
+const shareReceiptBtn = document.getElementById('share-receipt-btn');
+let lastReceiptId = null;
 
 let cart = [];
 let allProducts = [];
@@ -496,6 +498,7 @@ async function showReceipt(sale) {
   });
 receiptModal.style.display = 'flex';
   receiptContent.innerHTML = receiptHtml;
+    lastReceiptId = sale.id;
   posReceiptPrintContent.innerHTML = receiptHtml;
   
 }
@@ -519,6 +522,24 @@ closeReceiptBtn.addEventListener('click', function() {
 newSaleBtn.addEventListener('click', function() {
   receiptModal.style.display = 'none';
 });
+
+
+
+
+shareReceiptBtn.addEventListener('click', async function () {
+  const original = shareReceiptBtn.innerHTML;
+  shareReceiptBtn.disabled = true;
+  shareReceiptBtn.textContent = 'Preparing...';
+  try {
+    await MedMartReceipt.share(receiptContent, 'medmart-receipt-' + lastReceiptId + '.png');
+  } catch (error) {
+    showModal({ title: 'Unable to Share', message: error.message || 'Unable to share receipt.', kind: 'danger' });
+  } finally {
+    shareReceiptBtn.innerHTML = original;
+    shareReceiptBtn.disabled = false;
+  }
+});
+
 printReceiptBtn.addEventListener('click', function() {
   window.print();
 });

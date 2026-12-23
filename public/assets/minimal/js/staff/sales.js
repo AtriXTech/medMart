@@ -26,6 +26,8 @@ const saleDetails = document.getElementById('sale-details');
 const saleReceiptContent = document.getElementById('sale-receipt-content');
 const closeSaleModalBtn = document.getElementById('close-sale-modal-btn');
 const printSaleBtn = document.getElementById('print-sale-btn');
+const shareSaleBtn = document.getElementById('share-sale-btn');
+let currentSaleId = null;
 
 let currentPage = 1;
 let totalPages = 1;
@@ -134,6 +136,7 @@ async function loadSales(page = 1) {
 /* Populates the hidden print-only block using the shared MedMartReceipt
    template — same one POS and Order Details use. */
 async function renderSaleReceipt(sale) {
+    currentSaleId = sale.id;
   const items = (sale.items || []).map(function (item) {
     return {
       name: item.product ? item.product.name : 'Product',
@@ -228,6 +231,22 @@ saleModal.addEventListener('click', function(event) {
 printSaleBtn.addEventListener('click', function() {
   window.print();
 });
+
+
+shareSaleBtn.addEventListener('click', async function () {
+  const original = shareSaleBtn.innerHTML;
+  shareSaleBtn.disabled = true;
+  shareSaleBtn.textContent = 'Preparing...';
+  try {
+    await MedMartReceipt.share(saleReceiptContent, 'medmart-receipt-' + currentSaleId + '.png');
+  } catch (error) {
+    alert(error.message || 'Unable to share receipt.');
+  } finally {
+    shareSaleBtn.innerHTML = original;
+    shareSaleBtn.disabled = false;
+  }
+});
+
 
 dateFilter.addEventListener('change', function() {
   loadSales(1);

@@ -19,6 +19,9 @@
       status: sale.status,                  // optional
     });
     receiptContentEl.innerHTML = html;
+
+    // Share the rendered receipt as a PNG (share sheet, or download fallback):
+    await MedMartReceipt.share(receiptContentEl, 'receipt-123.png');
 */
 
 window.MedMartReceipt = (function () {
@@ -75,7 +78,7 @@ window.MedMartReceipt = (function () {
 
   function infoRow(label, value) {
     return `<div class="flex justify-between font-inter text-[13px] font-extrabold text-[#000000]">
-          <span class='font-extrabold'>${label} :</span><strong class="font-extrabold text-[#000000]">${value}</strong>
+          <span class='font-extrabold'>${label}</span><strong class="font-extrabold text-[#000000]">${value}</strong>
         </div>`;
   }
 
@@ -143,5 +146,73 @@ window.MedMartReceipt = (function () {
     `;
   }
 
-  return { loadPharmacy, getCashierName, render };
+  // Loads html2canvas on demand (cached after the first load).
+  let html2canvasPromise = null;
+  function loadHtml2Canvas() {
+    if (window.html2canvas) return Promise.resolve(window.html2canvas);
+    if (!html2canvasPromise) {
+      html2canvasPromise = new Promise(function (resolve, reject) {
+        const s = document.createElement('script');
+        s.src = 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js';
+        s.onload = function () { resolve(window.html2canvas); };
+        s.onerror = function () {
+          html2canvasPromise = null;
+          reject(new Error('Unable to load the image library. Check your connection.'));
+        };
+        document.head.appendChild(s);
+      });
+    }
+    return html2canvasPromise;
+  }
+
+  // Turns the receipt inside contentEl into a PNG and opens the share sheet.
+  // Falls back to downloading the image where file sharing isn't supported.
+  async function share(contentEl, filename) {
+    if (!contentEl || !contentEl.innerHTML.trim()) {
+      throw new Error('The receipt is not ready yet.');
+    }
+
+    const html2canvas = await loadHtml2Canvas();
+
+    // Render from an off-screen copy, because the print containers are display:none.
+    const stage = document.createElement('div');
+    stage.style.cssText = 'position:fixed;left:-10000px;top:0;width:420px;padding:24px;background:#fff;';
+    stage.innerHTML = contentEl.innerHTML;
+    document.body.appendChild(stage);
+
+    let canvas;
+    try {
+      canvas = await html2canvas(stage, { scale: 2, backgroundColor: '#ffffff', useCORS: true });
+    } finally {
+      stage.remove();
+    }
+
+    const blob = await new Promise(function (resolve) { canvas.toBlob(resolve, 'image/png'); });
+    if (!blob) throw new Error('Unable to create the receipt image.');
+
+    const file = new File([blob], filename || 'receipt.png', { type: 'image/png' });
+
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      try {
+        await navigator.share({ files: [file], title: 'Receipt' });
+      } catch (error) {
+        if (error.name !== 'AbortError') throw error; // user closing the sheet is not an error
+      }
+      return;
+    }
+
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = file.name;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+  }
+
+  // Preload so the share sheet opens right after the tap (browsers require a recent user gesture).
+  loadHtml2Canvas().catch(function () {});
+
+  return { loadPharmacy, getCashierName, render, share };
 })();

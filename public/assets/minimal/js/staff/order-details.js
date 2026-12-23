@@ -2,6 +2,7 @@ const orderError = document.getElementById('order-error');
 const orderLoading = document.getElementById('order-loading');
 const orderContent = document.getElementById('order-content');
 const orderInfo = document.getElementById('order-info');
+const shareOrderBtn = document.getElementById('share-order-btn');
 const orderItemsTable = document.getElementById('order-items-table');
 const orderReceiptContent = document.getElementById('order-receipt-content');
 const updateStatusBtn = document.getElementById('update-status-btn');
@@ -291,6 +292,20 @@ updateDeliveryBtn.addEventListener('click', async function () {
 
 printOrderBtn.addEventListener('click', function () {
   window.print();
+});
+
+shareOrderBtn.addEventListener('click', async function () {
+  const original = shareOrderBtn.innerHTML;
+  shareOrderBtn.disabled = true;
+  shareOrderBtn.textContent = 'Preparing...';
+  try {
+    await MedMartReceipt.share(orderReceiptContent, 'medmart-receipt-' + orderId + '.png');
+  } catch (error) {
+    showInfoModal(error.message || 'Unable to share receipt.', 'Unable to Share Receipt');
+  } finally {
+    shareOrderBtn.innerHTML = original;
+    shareOrderBtn.disabled = false;
+  }
 });
 
 loadOrder();
