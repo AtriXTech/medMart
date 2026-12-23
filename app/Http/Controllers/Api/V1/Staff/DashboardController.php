@@ -54,8 +54,12 @@ class DashboardController extends Controller
             'customer_orders_today' => [
                 'count' => Order::whereDate('created_at', today())->count(),
                 'total' => (float) Order::whereDate('created_at', today())->sum('total'),
-                'paid_count' => Order::whereDate('created_at', today())->where('payment_status', PaymentStatus::Paid)->count(),
-                'paid_total' => (float) Order::whereDate('created_at', today())->where('payment_status', PaymentStatus::Paid)->sum('total'),
+                'paid_count' => Order::whereDate('created_at', today())
+                    ->whereHas('payments', fn($query) => $query->where('status', PaymentStatus::Paid))
+                    ->count(),
+                'paid_total' => (float) Order::whereDate('created_at', today())
+                    ->whereHas('payments', fn($query) => $query->where('status', PaymentStatus::Paid))
+                    ->sum('total'),
             ],
         ]);
     }
