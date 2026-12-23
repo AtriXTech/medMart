@@ -85,21 +85,33 @@
                 {{-- Populated by sales.js — the on-screen management view --}}
             </div>
 
-            {{-- Hidden on screen. This is what actually prints, formatted with the
-                 same MedMartReceipt template used by POS and Order Details. --}}
-            <div id="sale-receipt-printable" class="hidden">
-                <div id="sale-receipt-content"></div>
-            </div>
+            
         </div>
     </div>
+    <div id="sale-receipt-printable" class="hidden">
+    <div id="sale-receipt-content"></div>
+</div>
 
     <x-slot:scripts>
         {{-- Print scoping: identical technique used on the POS and Order Details
              receipts. Hide the whole page, reveal only the printable block. --}}
         <style>
             @media print {
+
+                html,
+                body {
+                    margin: 0 !important;
+                    padding: 0 !important;
+                    width: 100% !important;
+                    min-width: 0 !important;
+                }
+
                 body * {
                     visibility: hidden;
+                }
+
+                #sale-modal {
+                    display: none !important;
                 }
 
                 #sale-receipt-printable,
@@ -112,12 +124,17 @@
                     position: absolute;
                     top: 0;
                     left: 0;
-                    width: 100%;
+                    right: 0;
+                    width: 100vw !important;
+                    max-width: none !important;
+                    margin: 0 !important;
+                    padding: 0 !important;
+                    box-sizing: border-box;
                 }
 
                 #sale-receipt-printable,
                 #sale-receipt-printable * {
-                    -webkit-text-stroke: 0.5px #000;
+                    -webkit-text-stroke: 0.35px #000;
                     color: #000 !important;
                     -webkit-print-color-adjust: exact;
                     print-color-adjust: exact;
