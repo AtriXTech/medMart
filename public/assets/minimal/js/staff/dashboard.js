@@ -248,6 +248,7 @@ function operationalCard(label, value, icon, kind, href) {
 
 function renderPrimaryStats(data) {
   const wrap = document.getElementById('stat-grid-primary');
+  console.log(data)
   const ordersToday = Number(data.orders.today_total || 0);
   const revenueToday = Number(data.customer_orders_today.total || 0) + Number(data.pos_sales_today.total || 0);
   const combinedRevenueToday = Number(data.customer_orders_today.total || 0) + Number(data.pos_sales_today.total || 0);

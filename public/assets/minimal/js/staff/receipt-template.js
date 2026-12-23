@@ -53,7 +53,6 @@ window.MedMartReceipt = (function () {
     if (!pharmacyPromise) {
       pharmacyPromise = Api.get('/staff/pharmacy-settings')
         .then(function (data) {
-           console.log(data);
           return {
             name: data.name || DEFAULT_PHARMACY.name,
             address: data.address || '',
