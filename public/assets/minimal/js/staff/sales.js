@@ -145,13 +145,15 @@ async function renderSaleReceipt(sale) {
 
   const pharmacy = await MedMartReceipt.loadPharmacy();
 
-  saleReceiptContent.innerHTML = MedMartReceipt.render({
+   saleReceiptContent.innerHTML = MedMartReceipt.render({
     pharmacy,
     invoiceId: sale.id,
     cashierName: sale.cashier || MedMartReceipt.getCashierName(),
+    customerName: sale.customer_name,
     date: sale.created_at,
     items,
     subtotal: sale.subtotal,
+    discountTotal: sale.discount_total,
     total: sale.total,
     paymentMethod: sale.payment_method,
     status: sale.status,
