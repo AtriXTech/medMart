@@ -216,6 +216,10 @@
                     width: 100%;
                 }
 
+                #sale-receipt-printable {
+                    zoom: 0.85;
+                }
+
                 #order-receipt-printable,
                 #order-receipt-printable * {
                     -webkit-text-stroke: 0.5px #000;
