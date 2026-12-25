@@ -36,7 +36,7 @@ class UpdateProductRequest extends FormRequest
             'requires_prescription' => ['boolean'],
             'price' => ['sometimes', 'numeric', 'min:0'],
             'reorder_level' => ['integer', 'min:0'],
-            'image' => ['nullable', 'image', 'mimes:jpeg,png,jpg,gif', 'max:2048'],
+            'image' => ['nullable', 'image', 'mimes:jpeg,png,jpg,gif', 'max:3072'],
         ];
     }
 
