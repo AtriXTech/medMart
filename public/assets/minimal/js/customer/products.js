@@ -1,23 +1,15 @@
 /*
   CHANGE SUMMARY (vs. previous version):
   - UNCHANGED: showToast(), animateGridChange(), loadCartProductIds(),
-    groupProductsByCategory(), showCategoryProducts(), renderProducts()'s
-    product-card markup and quick-add wiring, loadProducts() (same
-    endpoint/search debounce/category-vs-search branching), every
-    existing element ID.
-  - FIXED: the quick-add success handler never told the header badge
-    anything changed — cart.js dispatches a `cart-updated` event after
-    every load/update/remove, but this file never fired it after a
-    successful add, which is why the badge only updated once you
-    actually visited the Cart page. Now dispatches the same event
-    (using cartProductIds.length, which already tracks distinct items
-    correctly for this page's session) right after a successful add.
-  - REDESIGNED (per explicit request): renderCategories()'s card markup
-    only — border removed, a persistent subtle shadow instead of
-    hover-only, Manrope for the category name instead of Inter, and the
-    "View items" row's hover cue moved to a small circular arrow chip
-    instead of the whole icon square flipping to solid blue. Nothing
-    about the underlying category grouping logic changed.
+    groupProductsByCategory(), showCategoryProducts(), renderCategories(),
+    renderProducts() (product-card markup and quick-add wiring), the
+    cart-updated dispatch, every existing element ID.
+  - NEW: fetchAllProducts() walks every page of /customer/products
+    (respecting the search query) so category cards and their counts
+    reflect the full catalog, not just the first 50 products.
+  - CHANGED: loadProducts() now calls fetchAllProducts() instead of
+    requesting a single page. Same search debounce and the same
+    category-vs-search branching.
 */
 
 const productsError = document.getElementById('products-error');
@@ -117,7 +109,7 @@ function groupProductsByCategory(products) {
     return categories;
 }
 
-/* ---------------- REDESIGNED: category cards ---------------- */
+/* ---------------- category cards ---------------- */
 // No border, persistent subtle shadow (deepens slightly on hover with a
 // small lift), Manrope for the category name, and the interactive hover
 // cue lives on a small circular arrow chip rather than the whole icon
@@ -256,12 +248,10 @@ function renderProducts(products) {
                         // Trigger Visual Toast Notification
                         showToast(`${product.name} added to cart!`);
 
-                        // FIXED: this was the missing piece — cart.js already
-                        // dispatches 'cart-updated' after every load/update/
-                        // remove, and the header's listener already targets
-                        // the real #cart-badge element correctly. This page's
-                        // quick-add flow just never fired the event, so the
-                        // badge sat stale until the Cart page was visited.
+                        // cart.js already dispatches 'cart-updated' after every
+                        // load/update/remove, and the header's listener already
+                        // targets the real #cart-badge element. Quick-add fires
+                        // the same event so the badge updates immediately.
                         window.dispatchEvent(new CustomEvent('cart-updated', {
                             detail: { count: cartProductIds.length }
                         }));
@@ -280,6 +270,38 @@ function renderProducts(products) {
     });
 }
 
+// Fetches every page of /customer/products (respecting the search query)
+// and returns them as one flat array. Page 1 is fetched first to learn
+// meta.last_page, then the remaining pages are fetched in parallel.
+async function fetchAllProducts(query) {
+    function buildUrl(page) {
+        const params = new URLSearchParams();
+        params.append('per_page', 50);
+        params.append('page', page);
+        if (query) {
+            params.append('search', query);
+        }
+        return `/customer/products?${params.toString()}`;
+    }
+
+    const first = await CustomerApi.get(buildUrl(1));
+    let all = first.data || first;
+
+    const lastPage = (first.meta && first.meta.last_page) || 1;
+    if (lastPage > 1) {
+        const requests = [];
+        for (let page = 2; page <= lastPage; page++) {
+            requests.push(CustomerApi.get(buildUrl(page)));
+        }
+        const rest = await Promise.all(requests);
+        rest.forEach(function (res) {
+            all = all.concat(res.data || res);
+        });
+    }
+
+    return all;
+}
+
 async function loadProducts() {
     if (!CustomerAuth.requireAuth()) return;
 
@@ -288,16 +310,9 @@ async function loadProducts() {
     productsGrid.style.display = 'none';
 
     const query = searchInput.value.trim();
-    const params = new URLSearchParams();
-    params.append('per_page', 50);
-
-    if (query) {
-        params.append('search', query);
-    }
 
     try {
-        const data = await CustomerApi.get(`/customer/products?${params.toString()}`);
-        allProducts = data.data || data;
+        allProducts = await fetchAllProducts(query);
 
         productsLoading.style.display = 'none';
         productsGrid.style.display = 'grid';
