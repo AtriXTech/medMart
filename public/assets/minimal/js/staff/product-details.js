@@ -71,8 +71,8 @@ function renderProductInfo(product) {
         <p class="font-inter text-[14px] text-[#171E26]">${product.barcode || 'N/A'}</p>
       </div>
       <div>
-        <p class="font-inter text-[11px] font-semibold uppercase tracking-wider text-[#171E26]/40 mb-1">Requires Prescription</p>
-        <p class="font-inter text-[14px] text-[#171E26]">${product.requires_prescription ? 'Yes' : 'No'}</p>
+        <p class="font-inter text-[11px] font-semibold uppercase tracking-wider text-[#171E26]/40 mb-1">Description</p>
+        <p class="font-inter text-[14px] text-[#171E26]">${product.description || 'N/A' }</p>
       </div>
       <div>
         <p class="font-inter text-[11px] font-semibold uppercase tracking-wider text-[#171E26]/40 mb-1">Status</p>
