@@ -20,6 +20,8 @@ Route::prefix('customer')->group(function () {
     Route::view('verify-email', 'elegant.customer.verify-email')
         ->name('verifyemail');
 
+    Route::get('product-categories', [\App\Http\Controllers\Api\V1\Customer\ProductCategoryController::class, 'index']);
+
     Route::view('pharmacies', 'minimal.customer.pharmacies.index');
     Route::view('pharmacies/join', 'elegant.customer.pharmacies.join');
     Route::view('products', 'elegant.customer.products.index');
