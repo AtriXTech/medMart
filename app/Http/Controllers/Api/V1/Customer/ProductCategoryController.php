@@ -12,18 +12,16 @@ use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
 class ProductCategoryController extends Controller
 {
-    public function index(Request $request): AnonymousResourceCollection
-    {
-        $pharmacy = $request->user()->activePharmacy();
+   public function index(Request $request): AnonymousResourceCollection
+{
+    $pharmacy = $request->user()->activePharmacy();
 
-        $categories = ProductCategory::query()
-            ->withCount([
-                'products' => fn ($query) => $query->where('pharmacy_id', $pharmacy->id),
-            ])
-            ->having('products_count', '>', 0)
-            ->orderBy('name')
-            ->get();
+    $categories = ProductCategory::query()
+        ->where('pharmacy_id', $pharmacy->id)
+        ->withCount('products')
+        ->orderBy('name')
+        ->get();
 
-        return ProductCategoryResource::collection($categories);
-    }
+    return ProductCategoryResource::collection($categories);
+}
 }
