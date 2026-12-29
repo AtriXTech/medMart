@@ -1,17 +1,3 @@
-/*
-  CHANGE SUMMARY (vs. previous version):
-  - UNCHANGED: showToast(), animateGridChange(), loadCartProductIds(),
-    groupProductsByCategory(), showCategoryProducts(), renderCategories(),
-    renderProducts() (product-card markup and quick-add wiring), the
-    cart-updated dispatch, every existing element ID.
-  - NEW: fetchAllProducts() walks every page of /customer/products
-    (respecting the search query) so category cards and their counts
-    reflect the full catalog, not just the first 50 products.
-  - CHANGED: loadProducts() now calls fetchAllProducts() instead of
-    requesting a single page. Same search debounce and the same
-    category-vs-search branching.
-*/
-
 const productsError = document.getElementById('products-error');
 const productsLoading = document.getElementById('products-loading');
 const productsGrid = document.getElementById('products-grid');
@@ -25,6 +11,7 @@ const toastContainer = document.getElementById('toast-container');
 let searchTimeout = null;
 let cartProductIds = [];
 let allProducts = [];
+let allCategories = [];
 let activeCategory = null;
 
 function formatCurrency(amount) {
@@ -97,32 +84,20 @@ async function loadCartProductIds() {
     }
 }
 
-function groupProductsByCategory(products) {
-    const categories = {};
-    products.forEach(function (product) {
-        const catName = (product.category && product.category.trim()) ? product.category.trim() : 'General';
-        if (!categories[catName]) {
-            categories[catName] = [];
-        }
-        categories[catName].push(product);
-    });
-    return categories;
+// Every category card comes from /customer/product-categories,
+// including categories that currently have no products.
+async function loadCategories() {
+    const data = await CustomerApi.get('/customer/product-categories');
+    allCategories = data.data || data;
 }
 
 /* ---------------- category cards ---------------- */
-// No border, persistent subtle shadow (deepens slightly on hover with a
-// small lift), Manrope for the category name, and the interactive hover
-// cue lives on a small circular arrow chip rather than the whole icon
-// square flipping to solid blue.
-function renderCategories(products) {
+function renderCategories(categories) {
     animateGridChange(function () {
         activeCategory = null;
         if (categoryHeader) categoryHeader.style.display = 'none';
 
-        const categories = groupProductsByCategory(products);
-        const categoryNames = Object.keys(categories);
-
-        if (categoryNames.length === 0) {
+        if (!categories || categories.length === 0) {
             productsGrid.innerHTML = `<div class="col-span-full flex flex-col items-center justify-center text-center py-14">
                 <i class="ph-light ph-magnifying-glass text-2xl text-[#171E26]/20 mb-1.5"></i>
                 <p class="font-inter text-[13px] text-[#171E26]/40">No categories found</p>
@@ -130,15 +105,15 @@ function renderCategories(products) {
             return;
         }
 
-        productsGrid.innerHTML = categoryNames.map(function (catName) {
-            const count = categories[catName].length;
+        productsGrid.innerHTML = categories.map(function (category) {
+            const count = Number(category.products_count || 0);
 
-            return `<div class="bg-white rounded-2xl shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 p-5 flex flex-col justify-between cursor-pointer category-card group" data-category="${catName}">
+            return `<div class="bg-white rounded-2xl shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 p-5 flex flex-col justify-between cursor-pointer category-card group" data-category-id="${category.id}">
                 <div>
                     <div class="w-11 h-11 rounded-xl bg-[#E9F3FE] flex items-center justify-center mb-4">
                         <i class="ph-light ph-squares-four text-[#2775E4] text-xl"></i>
                     </div>
-                    <p class="font-manrope text-[14px] font-bold text-[#171E26] truncate mb-1">${catName}</p>
+                    <p class="font-manrope text-[14px] font-bold text-[#171E26] truncate mb-1">${category.name}</p>
                     <p class="font-inter text-[11.5px] text-[#171E26]/45">${count} ${count === 1 ? 'product' : 'products'}</p>
                 </div>
                 <div class="flex items-center justify-between mt-5 pt-3 border-t border-[#F3F7FC]">
@@ -152,26 +127,31 @@ function renderCategories(products) {
 
         productsGrid.querySelectorAll('.category-card').forEach(function (el) {
             el.addEventListener('click', function () {
-                const selectedCategory = el.getAttribute('data-category');
-                showCategoryProducts(selectedCategory);
+                const id = Number(el.getAttribute('data-category-id'));
+                const category = allCategories.find(function (c) { return c.id === id; });
+                if (category) showCategoryProducts(category);
             });
         });
     });
 }
 
-function showCategoryProducts(catName) {
-    activeCategory = catName;
-    const categories = groupProductsByCategory(allProducts);
-    const productsInCat = categories[catName] || [];
+async function showCategoryProducts(category) {
+    activeCategory = category;
 
     if (categoryHeader) {
         categoryHeader.style.display = 'flex';
         if (activeCategoryTitle) {
-            activeCategoryTitle.textContent = `Back to Categories (${catName})`;
+            activeCategoryTitle.textContent = `Back to Categories (${category.name})`;
         }
     }
 
-    renderProducts(productsInCat);
+    try {
+        allProducts = await fetchAllProducts('', category.id);
+        renderProducts(allProducts);
+    } catch (error) {
+        productsError.textContent = error.message || 'Unable to load products.';
+        productsError.style.display = 'block';
+    }
 }
 
 function renderProducts(products) {
@@ -248,10 +228,8 @@ function renderProducts(products) {
                         // Trigger Visual Toast Notification
                         showToast(`${product.name} added to cart!`);
 
-                        // cart.js already dispatches 'cart-updated' after every
-                        // load/update/remove, and the header's listener already
-                        // targets the real #cart-badge element. Quick-add fires
-                        // the same event so the badge updates immediately.
+                        // Fires the same event cart.js uses so the header
+                        // badge updates immediately.
                         window.dispatchEvent(new CustomEvent('cart-updated', {
                             detail: { count: cartProductIds.length }
                         }));
@@ -270,16 +248,18 @@ function renderProducts(products) {
     });
 }
 
-// Fetches every page of /customer/products (respecting the search query)
-// and returns them as one flat array. Page 1 is fetched first to learn
-// meta.last_page, then the remaining pages are fetched in parallel.
-async function fetchAllProducts(query) {
+// Fetches every page of /customer/products (optionally for one search
+// query and/or one category) and returns them as one flat array.
+async function fetchAllProducts(query, categoryId) {
     function buildUrl(page) {
         const params = new URLSearchParams();
         params.append('per_page', 50);
         params.append('page', page);
         if (query) {
             params.append('search', query);
+        }
+        if (categoryId) {
+            params.append('category_id', categoryId);
         }
         return `/customer/products?${params.toString()}`;
     }
@@ -312,18 +292,21 @@ async function loadProducts() {
     const query = searchInput.value.trim();
 
     try {
-        allProducts = await fetchAllProducts(query);
-
-        productsLoading.style.display = 'none';
-        productsGrid.style.display = 'grid';
-
         if (query) {
+            allProducts = await fetchAllProducts(query);
+            productsLoading.style.display = 'none';
+            productsGrid.style.display = 'grid';
             if (categoryHeader) categoryHeader.style.display = 'none';
             renderProducts(allProducts);
         } else if (activeCategory) {
-            showCategoryProducts(activeCategory);
+            productsLoading.style.display = 'none';
+            productsGrid.style.display = 'grid';
+            await showCategoryProducts(activeCategory);
         } else {
-            renderCategories(allProducts);
+            await loadCategories();
+            productsLoading.style.display = 'none';
+            productsGrid.style.display = 'grid';
+            renderCategories(allCategories);
         }
     } catch (error) {
         productsLoading.style.display = 'none';
@@ -334,7 +317,7 @@ async function loadProducts() {
 
 if (backToCategoriesBtn) {
     backToCategoriesBtn.addEventListener('click', function () {
-        renderCategories(allProducts);
+        renderCategories(allCategories);
     });
 }
 
