@@ -32,6 +32,13 @@
     (warning), and the brand blue #E9F3FE/#2775E4 for neutral/info.
     Updated to those real tokens so this modal finally matches the rest
     of the app (e.g. the logout confirm modal on /customer/extra).
+  - FIXED (search): the search bar only filtered the 12 products loaded
+    at page open (per_page=12), so any product outside those 12 could
+    never be found. loadProducts() now accepts a search query and asks
+    the server (/staff/products?search=...), which matches name, generic
+    name and barcode across ALL available products. A request counter
+    (productsRequestId) makes sure a slow earlier response can't
+    overwrite the results of a newer search.
 */
 const posReceiptPrintContent = document.getElementById('pos-receipt-print-content');
 const posError = document.getElementById('pos-error');
@@ -69,6 +76,7 @@ let cart = [];
 let allProducts = [];
 let searchTimeout = null;
 let modalIsSticky = false;
+let productsRequestId = 0;
 
 const LOW_STOCK_THRESHOLD = 10;
 
@@ -294,14 +302,32 @@ function renderProductGrid(products) {
   });
 }
 
-async function loadProducts() {
+// Loads the product grid. With no query it shows the default 12 available
+// products; with a query it asks the server to search ALL available
+// products (name, generic name, barcode) so results aren't limited to
+// whatever was loaded when the page opened.
+async function loadProducts(query = '') {
+  const requestId = ++productsRequestId;
   renderProductGridSkeleton();
 
+  const params = new URLSearchParams();
+  params.append('availability', '1');
+  params.append('per_page', query ? 30 : 12);
+  if (query) {
+    params.append('search', query);
+  }
+
   try {
-    const data = await Api.get('/staff/products?per_page=12&availability=1');
+    const data = await Api.get(`/staff/products?${params.toString()}`);
+
+    // Ignore this response if a newer search was started while it was loading.
+    if (requestId !== productsRequestId) return;
+
     allProducts = data.data || [];
     renderProductGrid(allProducts);
   } catch (error) {
+    if (requestId !== productsRequestId) return;
+
     console.error('Unable to load products:', error);
     productGrid.innerHTML = `
       <div class="col-span-full flex flex-col items-center justify-center py-16 text-center">
@@ -314,16 +340,11 @@ async function loadProducts() {
 
 function searchProducts(query) {
   if (!query || query.length < 2) {
-    renderProductGrid(allProducts);
+    loadProducts();
     return;
   }
 
-  const filtered = allProducts.filter(function(product) {
-    return product.name.toLowerCase().includes(query.toLowerCase()) ||
-           (product.barcode && product.barcode.includes(query));
-  });
-
-  renderProductGrid(filtered);
+  loadProducts(query);
 }
 
 /* ---------------- Add to cart ---------------- */
