@@ -14,6 +14,7 @@ use App\Http\Controllers\Api\V1\Customer\PrescriptionController;
 use App\Http\Controllers\Api\V1\Customer\ProductController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Api\V1\Customer\ProfileController;
+use App\Http\Controllers\Api\V1\Customer\ProductCategoryController;
 
 Route::prefix('customer')->group(function () {
     Route::post('register', [AuthController::class, 'register']);
@@ -22,10 +23,11 @@ Route::prefix('customer')->group(function () {
     Route::post('reset-password', [AuthController::class, 'resetPassword']);
     Route::post('verify-email', [EmailVerificationController::class, 'verify']);
     Route::post('resend-verification', [EmailVerificationController::class, 'resend']);
+   
 
     Route::middleware(['auth:sanctum', 'customer'])->group(function () {
         Route::post('logout', [AuthController::class, 'logout']);
-
+ Route::get('product-categories', [ProductCategoryController::class, 'index']);
         Route::get('profile', [ProfileController::class, 'show']);
         Route::patch('profile', [ProfileController::class, 'update']);
         Route::post('profile/password', [ProfileController::class, 'changePassword']);
