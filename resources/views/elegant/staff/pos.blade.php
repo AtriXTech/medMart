@@ -126,12 +126,12 @@
             <span>Items</span>
         </button>
         <button type="button" id="pos-tab-cart"
-            class="flex flex-col items-center justify-center gap-0.5 py-2.5 font-inter text-[12px] font-semibold text-[#171E26]/50 transition">
-            <span class="relative">
+            class="relative flex flex-col items-center justify-center gap-0.5 py-2.5 font-inter text-[12px] font-semibold text-[#171E26]/50 transition">
+            <span>
                 <i class="ph ph-shopping-cart-simple text-xl"></i>
-                <span id="pos-cart-count" style="display:none"
-                    class="absolute -top-1.5 -right-2.5 min-w-[16px] h-4 px-1 rounded-full bg-[#2775E4] text-white text-[10px] font-semibold items-center justify-center">0</span>
             </span>
+            <span id="pos-cart-count" style="display:none"
+                class="absolute top-0 right-0 min-w-[16px] h-4 px-1 rounded-full bg-[#2775E4] text-white text-[10px] font-semibold items-center justify-center">0</span>
             <span>Cart</span>
         </button>
     </nav>
