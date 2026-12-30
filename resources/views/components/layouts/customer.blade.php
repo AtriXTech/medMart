@@ -19,6 +19,7 @@
         textarea {
             font-size: 16px;
         }
+         html { touch-action: manipulation; }
         .font-manrope{font-family:'Manrope',sans-serif}
         .font-inter{font-family:'Inter',sans-serif}
         body{ font-family:'Inter',sans-serif; color:#171E26; background:#F7FAFD; }

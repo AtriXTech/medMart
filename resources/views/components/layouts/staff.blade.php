@@ -45,6 +45,7 @@
         textarea {
             font-size: 16px !important;
         }
+         html { touch-action: manipulation; }
 
         .font-manrope {
             font-family: 'Manrope', sans-serif
