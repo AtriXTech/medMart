@@ -3,35 +3,7 @@
   - UNCHANGED: GET /staff/products, search debounce, checkout's 422
     error handling on posError, receipt printing, low-stock/out-of-stock
     detection thresholds, cart quantity editing (+/- and typed input),
-    showToast().
-  - FIXED (real bug, not cosmetic): processSale() was sending
-    `discount_total` at the top level and `unit_price` per item — NEITHER
-    field exists in the actual CreateSaleRequest schema (confirmed
-    against the OpenAPI spec: items only accept product_id/quantity/
-    discount, no top-level discount field at all). Both were being
-    silently stripped by backend validation, so the discount typed into
-    "Discount Amount" never reached the server — the sale always saved
-    at full price. Per your direction, this is now fixed on the frontend
-    only: distributeDiscount() splits the single discount amount
-    proportionally across each cart item's real `discount` field, based
-    on that item's share of the subtotal, with the rounding remainder
-    corrected onto the last item so the split always sums to exactly the
-    entered amount. The discount is also capped at the subtotal so it
-    can never push a line (or the sale) negative. `unit_price` is no
-    longer sent at all — the backend should be pricing from the product
-    record it looks up via product_id, not trusting a client-supplied
-    price, so dropping it is a correctness fix, not a regression.
-  - NEW: showReceipt() now passes customerName (sale.customer_name) and
-    discountTotal (sale.discount_total) to MedMartReceipt.render() — see
-    receipt-template.js's change summary for what those add to the
-    printed receipt.
-  - FIXED: MODAL_STYLES for the stock-warning/notice modal was using
-    ad-hoc colors (#FEE2E2/#DC2626, #FEF3C7/#B45309, #DBEAFE/#2775E4)
-    that don't match this app's actual design system — every other page
-    in this project uses #FDEDEC/#9C3A32 (danger), #FFF8EC/#8A6116
-    (warning), and the brand blue #E9F3FE/#2775E4 for neutral/info.
-    Updated to those real tokens so this modal finally matches the rest
-    of the app (e.g. the logout confirm modal on /customer/extra).
+    showToast(), discount distribution, receipt rendering.
   - FIXED (search): the search bar only filtered the 12 products loaded
     at page open (per_page=12), so any product outside those 12 could
     never be found. loadProducts() now accepts a search query and asks
@@ -39,6 +11,18 @@
     name and barcode across ALL available products. A request counter
     (productsRequestId) makes sure a slow earlier response can't
     overwrite the results of a newer search.
+  - NEW (mobile layout): below the lg breakpoint the page has a fixed
+    bottom nav with "Items" and "Cart" tabs (setPosTab). The Cart tab
+    shows a badge with the total item count. Large screens are unchanged.
+  - NEW (cart persistence): the cart is saved to localStorage on every
+    change (saveCart, called from renderCart) and restored on load
+    (loadSavedCart), keyed per logged-in staff member so a refresh keeps
+    the cart but another staff member on the same device starts empty.
+  - NEW (price refresh): refreshCartFromServer() runs once on load and
+    re-checks each restored cart item against GET /staff/products/{id}:
+    updates prices, removes items that are deleted/unavailable/out of
+    stock, lowers quantities above current stock, and shows one notice
+    listing what changed.
 */
 const posReceiptPrintContent = document.getElementById('pos-receipt-print-content');
 const posError = document.getElementById('pos-error');
@@ -72,7 +56,47 @@ let toastTimeout = null;
 const shareReceiptBtn = document.getElementById('share-receipt-btn');
 let lastReceiptId = null;
 
-let cart = [];
+const posItemsPanel = document.getElementById('pos-items-panel');
+const posCartPanel = document.getElementById('pos-cart-panel');
+const posTabItems = document.getElementById('pos-tab-items');
+const posTabCart = document.getElementById('pos-tab-cart');
+const posCartCount = document.getElementById('pos-cart-count');
+
+/* ---------------- Cart persistence ---------------- */
+
+// The cart is saved per logged-in staff member, so a refresh keeps it but
+// a different staff member signing in on the same device starts empty.
+const POS_CART_KEY = 'medmart_pos_cart_' + ((Api.getUser() && Api.getUser().id) || 'guest');
+
+function loadSavedCart() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(POS_CART_KEY) || '[]');
+    if (!Array.isArray(saved)) return [];
+
+    return saved.filter(function (item) {
+      return item && item.id && item.name &&
+             Number(item.price) >= 0 &&
+             Number.isInteger(item.quantity) && item.quantity > 0;
+    });
+  } catch (error) {
+    return [];
+  }
+}
+
+function saveCart() {
+  try {
+    if (cart.length === 0) {
+      localStorage.removeItem(POS_CART_KEY);
+    } else {
+      localStorage.setItem(POS_CART_KEY, JSON.stringify(cart));
+    }
+  } catch (error) {
+    // Storage can be full or blocked (private mode). The POS keeps working,
+    // the cart just won't survive a refresh.
+  }
+}
+
+let cart = loadSavedCart();
 let allProducts = [];
 let searchTimeout = null;
 let modalIsSticky = false;
@@ -111,10 +135,9 @@ function showToast(message) {
 
 /* ---------------- Custom modal (replaces alert/confirm) ---------------- */
 
-// FIXED: real brand tokens, matching every other page in this app
+// Real brand tokens, matching every other page in this app
 // (e.g. #FDEDEC/#9C3A32 danger, #FFF8EC/#8A6116 warning — same pair
 // used on the logout confirm modal, expiring-batches, dashboard, etc.)
-// instead of the ad-hoc colors this modal had before.
 const MODAL_STYLES = {
   danger:  { bg: '#FDEDEC', text: '#9C3A32', icon: 'ph-x-circle' },
   warning: { bg: '#FFF8EC', text: '#8A6116', icon: 'ph-warning' },
@@ -147,6 +170,28 @@ appModal.addEventListener('click', function (event) {
   }
 });
 
+/* ---------------- Mobile Items / Cart tabs ---------------- */
+
+// Below the lg breakpoint only one panel shows at a time. From lg up the
+// `lg:block` classes in the Blade file keep both visible, so this has no
+// visible effect on large screens.
+function setPosTab(tab) {
+  const showCart = tab === 'cart';
+
+  posItemsPanel.classList.toggle('hidden', showCart);
+  posCartPanel.classList.toggle('hidden', !showCart);
+
+  posTabItems.classList.toggle('text-[#2775E4]', !showCart);
+  posTabItems.classList.toggle('text-[#171E26]/50', showCart);
+  posTabCart.classList.toggle('text-[#2775E4]', showCart);
+  posTabCart.classList.toggle('text-[#171E26]/50', !showCart);
+
+  window.scrollTo({ top: 0 });
+}
+
+posTabItems.addEventListener('click', function () { setPosTab('items'); });
+posTabCart.addEventListener('click', function () { setPosTab('cart'); });
+
 /* ---------------- Totals & cart ---------------- */
 
 function updateTotals() {
@@ -160,9 +205,14 @@ function updateTotals() {
   subtotalDisplay.textContent = formatCurrency(subtotal);
   discountDisplay.textContent = formatCurrency(discount);
   totalDisplay.textContent = formatCurrency(total);
+
+  const itemCount = cart.reduce(function (sum, item) { return sum + item.quantity; }, 0);
+  posCartCount.textContent = itemCount;
+  posCartCount.style.display = itemCount > 0 ? 'flex' : 'none';
 }
 
 function renderCart() {
+  saveCart();
   cartItems.innerHTML = '';
 
   if (cart.length === 0) {
@@ -397,9 +447,75 @@ function addToCart(product) {
   }
 }
 
+/* ---------------- Refresh saved cart against live product data ---------------- */
+
+// Runs once on page load. Each restored cart item is re-checked against the
+// current product record: the price is updated, items that are deleted,
+// unavailable or out of stock are removed, and quantities above the current
+// stock are lowered. Anything that changed is listed in one notice.
+async function refreshCartFromServer() {
+  if (cart.length === 0) return;
+
+  const ids = cart.map(function (item) { return item.id; });
+
+  const results = await Promise.all(ids.map(function (id) {
+    return Api.get(`/staff/products/${id}`)
+      .then(function (res) { return { id: id, product: res.data || res }; })
+      .catch(function (error) { return { id: id, error: error }; });
+  }));
+
+  const notes = [];
+
+  results.forEach(function (result) {
+    const index = cart.findIndex(function (item) { return item.id === result.id; });
+    if (index === -1) return; // already removed by the staff member
+
+    const item = cart[index];
+
+    if (result.error) {
+      // Product deleted: remove it. Any other failure (network, server):
+      // keep the item as it is rather than guess.
+      if (result.error.status === 404) {
+        notes.push(`${item.name} no longer exists and was removed.`);
+        cart.splice(index, 1);
+      }
+      return;
+    }
+
+    const product = result.product;
+    const stock = Number(product.stock_quantity);
+
+    if (product.is_available === false || stock <= 0) {
+      notes.push(`${item.name} is out of stock and was removed.`);
+      cart.splice(index, 1);
+      return;
+    }
+
+    const newPrice = Number(product.price);
+    if (!isNaN(newPrice) && newPrice !== item.price) {
+      notes.push(`${item.name} price changed from ${formatCurrency(item.price)} to ${formatCurrency(newPrice)}.`);
+      item.price = newPrice;
+    }
+
+    if (item.quantity > stock) {
+      notes.push(`${item.name} quantity was lowered from ${item.quantity} to ${stock} (available stock).`);
+      item.quantity = stock;
+    }
+  });
+
+  if (notes.length > 0) {
+    renderCart();
+    showModal({
+      title: 'Cart Updated',
+      message: notes.join(' '),
+      kind: 'warning',
+    });
+  }
+}
+
 /* ---------------- Discount distribution ---------------- */
 
-// NEW: CreateSaleRequest only accepts discount PER ITEM (items[].discount)
+// CreateSaleRequest only accepts discount PER ITEM (items[].discount)
 // — there's no top-level discount_total field. This splits the single
 // "Discount Amount" box proportionally across each cart item's share of
 // the subtotal, so the real schema gets a correct per-item value while
@@ -486,6 +602,7 @@ async function processSale() {
       posError.textContent = error.message || 'Unable to process sale.';
     }
     posError.style.display = 'flex';
+    posError.scrollIntoView({ behavior: 'smooth', block: 'center' });
   } finally {
     checkoutBtn.disabled = false;
     checkoutBtn.textContent = 'Complete Sale';
@@ -542,6 +659,7 @@ closeReceiptBtn.addEventListener('click', function() {
 });
 newSaleBtn.addEventListener('click', function() {
   receiptModal.style.display = 'none';
+  setPosTab('items');
 });
 
 
@@ -567,3 +685,4 @@ printReceiptBtn.addEventListener('click', function() {
 
 renderCart();
 loadProducts();
+refreshCartFromServer();

@@ -7,21 +7,22 @@
 
     {{-- ================= ADD-TO-CART TOAST ================= --}}
     {{-- Brief, auto-dismissing confirmation shown by showToast() in pos.js.
-         Positioned top-center so it never collides with the fixed mobile cart. --}}
+         Positioned top-center so it never collides with the mobile bottom nav. --}}
     <div id="pos-toast"
         class="fixed top-4 left-1/2 -translate-x-1/2 z-[60] flex items-center gap-2 bg-[#171E26] text-white px-4 py-2.5 rounded-full shadow-lg font-inter text-[13px] font-medium opacity-0 -translate-y-3 pointer-events-none transition-all duration-300">
         <i class="ph-fill ph-check-circle text-[#08AEBC] text-base"></i>
         <span id="pos-toast-message">Added to cart</span>
     </div>
 
-    {{-- Mobile-first: stacked by default, side-by-side from lg breakpoint up --}}
+    {{-- Below lg: one panel at a time (Items or Cart), switched by the bottom nav.
+         From lg up: side-by-side exactly as before. --}}
     <div id="pos-content" class="flex flex-col lg:flex-row gap-5 lg:gap-6">
 
         {{-- ================= PRODUCTS ================= --}}
-        {{-- pb-[52vh] on mobile reserves room so the fixed bottom cart never
-             covers the last row of products; lg: resets it since the cart
-             goes back to being a normal sticky sidebar there. --}}
-        <div class="flex-1 min-w-0 pb-[52vh] lg:pb-0">
+        {{-- pb-24 on mobile keeps the last row clear of the fixed bottom nav;
+             lg: resets it. lg:block keeps this visible on large screens even
+             when the mobile "hidden" class is toggled on. --}}
+        <div id="pos-items-panel" class="flex-1 min-w-0 pb-24 lg:pb-0 lg:block">
 
             <div class="bg-white rounded-2xl border border-[#EAF1FB] p-4 mb-5">
                 <div class="relative">
@@ -38,15 +39,11 @@
         </div>
 
         {{-- ================= CART / CHECKOUT ================= --}}
-        {{-- Mobile (below lg): fixed to the bottom of the viewport so the cart
-             is always visible as items are added, with its own scroll area
-             capped at 50vh so it never eats the whole screen. From lg: up,
-             this reverts to the original static sticky sidebar — nothing
-             about the desktop layout changes. --}}
-        <div class="w-full lg:w-[380px] flex-shrink-0">
-            <div
-                class="fixed bottom-0 left-0 right-0 z-40 bg-white rounded-t-2xl border-t border-[#EAF1FB] shadow-[0_-6px_24px_rgba(23,30,38,0.12)] p-4 max-h-[50vh] overflow-y-auto
-                        lg:static lg:z-auto lg:rounded-2xl lg:border lg:shadow-none lg:p-5 lg:sticky lg:top-24 lg:max-h-none lg:overflow-visible">
+        {{-- Mobile (below lg): a normal full-width panel, hidden until the
+             Cart tab in the bottom nav is tapped. From lg: up, this is the
+             original sticky sidebar. --}}
+        <div id="pos-cart-panel" class="hidden lg:block w-full lg:w-[380px] flex-shrink-0">
+            <div class="bg-white rounded-2xl border border-[#EAF1FB] p-4 pb-24 lg:p-5 lg:pb-5 lg:sticky lg:top-24">
 
                 <p class="font-manrope font-bold text-[16px] text-[#171E26] mb-3">Current Sale</p>
 
@@ -118,6 +115,26 @@
             </div>
         </div>
     </div>
+
+    {{-- ================= MOBILE BOTTOM NAV (hidden from lg up) ================= --}}
+    <nav id="pos-mobile-nav"
+        class="lg:hidden fixed bottom-0 left-0 right-0 z-40 grid grid-cols-2 bg-white border-t border-[#EAF1FB] shadow-[0_-6px_24px_rgba(23,30,38,0.08)]"
+        style="padding-bottom: env(safe-area-inset-bottom);">
+        <button type="button" id="pos-tab-items"
+            class="flex flex-col items-center justify-center gap-0.5 py-2.5 font-inter text-[12px] font-semibold text-[#2775E4] transition">
+            <i class="ph ph-squares-four text-xl"></i>
+            <span>Items</span>
+        </button>
+        <button type="button" id="pos-tab-cart"
+            class="flex flex-col items-center justify-center gap-0.5 py-2.5 font-inter text-[12px] font-semibold text-[#171E26]/50 transition">
+            <span class="relative">
+                <i class="ph ph-shopping-cart-simple text-xl"></i>
+                <span id="pos-cart-count" style="display:none"
+                    class="absolute -top-1.5 -right-2.5 min-w-[16px] h-4 px-1 rounded-full bg-[#2775E4] text-white text-[10px] font-semibold items-center justify-center">0</span>
+            </span>
+            <span>Cart</span>
+        </button>
+    </nav>
 
     {{-- ================= RECEIPT MODAL ================= --}}
     {{-- Note the id="receipt-printable" wrapper around the actual receipt card —
