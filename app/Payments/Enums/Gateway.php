@@ -8,12 +8,14 @@ enum Gateway: string
 {
     case Paystack = 'paystack';
     case Nomba = 'nomba';
+    case Monnify = 'monnify';
 
     public function label(): string
     {
         return match ($this) {
             self::Paystack => 'Paystack',
             self::Nomba => 'Nomba',
+            self::Monnify => 'Monnify',
         };
     }
 

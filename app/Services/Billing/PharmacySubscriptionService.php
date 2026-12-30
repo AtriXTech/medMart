@@ -30,7 +30,7 @@ class PharmacySubscriptionService
         $totalAmount = $plan->price * $durationMonths;
         $reference = 'MEDMART-SUB-' . $pharmacy->id . '-' . Str::random(10);
 
-        SubscriptionPayment::create([
+        $payment = SubscriptionPayment::create([
             'pharmacy_id' => $pharmacy->id,
             'subscription_plan_id' => $plan->id,
             'reference' => $reference,
@@ -53,9 +53,14 @@ class PharmacySubscriptionService
                 'subscription_plan_id' => $plan->id,
                 'duration_months' => $durationMonths,
                 'payment_type' => 'subscription',
+                'customer_name' => (string) $pharmacy->name,
             ],
             $gateway->staffCallbackUrl()
         );
+
+        if ($session->referenceIsTransactionId && $session->gatewayReference !== null) {
+            $payment->update(['gateway_reference' => $session->gatewayReference]);
+        }
 
         return [
             'authorization_url' => $session->authorizationUrl,

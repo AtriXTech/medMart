@@ -10,6 +10,7 @@ use App\Http\Requests\Staff\VerifyPaymentRequest;
 use App\Http\Resources\Staff\SubscriptionPlanResource;
 use App\Http\Resources\Staff\SubscriptionResource;
 use App\Models\SubscriptionPlan;
+use App\Payments\Support\CallbackReference;
 use App\Services\Billing\PharmacySubscriptionService;
 use Illuminate\Http\JsonResponse;
 use App\Models\SubscriptionPayment;
@@ -48,7 +49,7 @@ class SubscriptionController extends Controller
     {
         $result = $this->subscriptionService->verifyPayment(
             $request->user()->pharmacy,
-            $request->string('reference')->toString() ?: $request->string('orderReference')->toString()
+            CallbackReference::from($request)
         );
 
         return response()->json($result);

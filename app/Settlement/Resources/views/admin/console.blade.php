@@ -365,7 +365,7 @@
             refunded: ['#F1F3F5', '#5B6570'],
         };
 
-        const GATEWAY_LABELS = { paystack: 'Paystack', nomba: 'Nomba' };
+        const GATEWAY_LABELS = { paystack: 'Paystack', nomba: 'Nomba', monnify: 'Monnify' };
 
         function gatewayLabel(name) {
             return name ? (GATEWAY_LABELS[name] || String(name)) : '';

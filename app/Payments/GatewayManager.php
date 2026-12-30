@@ -8,6 +8,7 @@ use App\Payments\Contracts\PaymentGateway;
 use App\Payments\Enums\Gateway;
 use App\Payments\Enums\GatewayRole;
 use App\Payments\Exceptions\GatewayException;
+use App\Payments\Gateways\Monnify\MonnifyGateway;
 use App\Payments\Gateways\Nomba\NombaGateway;
 use App\Payments\Gateways\Paystack\PaystackGateway;
 
@@ -16,6 +17,7 @@ final class GatewayManager
     public function __construct(
         private readonly PaystackGateway $paystack,
         private readonly NombaGateway $nomba,
+        private readonly MonnifyGateway $monnify,
         private readonly GatewaySettings $settings,
     ) {
     }
@@ -27,6 +29,7 @@ final class GatewayManager
         return match ($resolved) {
             Gateway::Paystack => $this->paystack,
             Gateway::Nomba => $this->nomba,
+            Gateway::Monnify => $this->monnify,
         };
     }
 
@@ -50,7 +53,7 @@ final class GatewayManager
 
         $driver = $this->for($gateway);
 
-        if (! $driver->isConfigured()) {
+        if (! $driver->isConfiguredFor($role)) {
             throw GatewayException::misconfigured($gateway->label());
         }
 
@@ -59,7 +62,11 @@ final class GatewayManager
 
     public function all(): array
     {
-        return [Gateway::Paystack->value => $this->paystack, Gateway::Nomba->value => $this->nomba];
+        return [
+            Gateway::Paystack->value => $this->paystack,
+            Gateway::Nomba->value => $this->nomba,
+            Gateway::Monnify->value => $this->monnify,
+        ];
     }
 
     public function settings(): GatewaySettings

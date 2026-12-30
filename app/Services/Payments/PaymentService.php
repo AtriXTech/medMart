@@ -35,7 +35,7 @@ class PaymentService
         $gateway = $this->gateways->collections();
         $reference = 'MEDMART-' . $order->id . '-' . Str::random(10);
 
-        Payment::create([
+        $payment = Payment::create([
             'pharmacy_id' => $order->pharmacy_id,
             'order_id' => $order->id,
             'reference' => $reference,
@@ -51,9 +51,14 @@ class PaymentService
             [
                 'order_id' => $order->id,
                 'payment_type' => 'order',
+                'customer_name' => (string) $order->customer->name,
             ],
             $gateway->customerCallbackUrl()
         );
+
+        if ($session->referenceIsTransactionId && $session->gatewayReference !== null) {
+            $payment->update(['gateway_reference' => $session->gatewayReference]);
+        }
 
         return [
             'authorization_url' => $session->authorizationUrl,

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Staff;
 
+use App\Payments\Support\CallbackReference;
 use Illuminate\Foundation\Http\FormRequest;
 
 class VerifyPaymentRequest extends FormRequest
@@ -16,8 +17,7 @@ class VerifyPaymentRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'reference' => ['required_without:orderReference', 'nullable', 'string', 'max:255'],
-            'orderReference' => ['nullable', 'string', 'max:255'],
+            ...CallbackReference::rules(),
         ];
     }
 }

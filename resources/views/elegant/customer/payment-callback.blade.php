@@ -105,7 +105,7 @@
 
         async function verifyPayment() {
             const urlParams = new URLSearchParams(window.location.search);
-            const reference = urlParams.get('reference') || urlParams.get('trxref') || urlParams.get('orderReference');
+            const reference = urlParams.get('reference') || urlParams.get('trxref') || urlParams.get('orderReference') || urlParams.get('paymentReference') || urlParams.get('transactionReference');
             const orderId = localStorage.getItem('pending_order_id');
 
             if (!reference) {

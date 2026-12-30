@@ -6,6 +6,10 @@ namespace App\Providers;
 
 use App\Payments\GatewayManager;
 use App\Payments\GatewaySettings;
+use App\Payments\Gateways\Monnify\MonnifyClient;
+use App\Payments\Gateways\Monnify\MonnifyConfig;
+use App\Payments\Gateways\Monnify\MonnifyGateway;
+use App\Payments\Gateways\Monnify\MonnifyTokenStore;
 use App\Payments\Gateways\Nomba\NombaClient;
 use App\Payments\Gateways\Nomba\NombaConfig;
 use App\Payments\Gateways\Nomba\NombaGateway;
@@ -22,6 +26,10 @@ final class PaymentsServiceProvider extends ServiceProvider
         $this->app->singleton(NombaTokenStore::class);
         $this->app->singleton(NombaClient::class);
         $this->app->singleton(NombaGateway::class);
+        $this->app->singleton(MonnifyConfig::class);
+        $this->app->singleton(MonnifyTokenStore::class);
+        $this->app->singleton(MonnifyClient::class);
+        $this->app->singleton(MonnifyGateway::class);
         $this->app->singleton(PaystackClient::class);
         $this->app->singleton(PaystackGateway::class);
         $this->app->singleton(GatewaySettings::class);

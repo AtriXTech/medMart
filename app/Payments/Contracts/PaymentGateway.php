@@ -12,12 +12,15 @@ use App\Payments\Data\TransferResult;
 use App\Payments\Data\TransferWebhook;
 use App\Payments\Data\VerifiedCharge;
 use App\Payments\Enums\Gateway;
+use App\Payments\Enums\GatewayRole;
 
 interface PaymentGateway
 {
     public function gateway(): Gateway;
 
     public function isConfigured(): bool;
+
+    public function isConfiguredFor(GatewayRole $role): bool;
 
     public function missingConfiguration(): array;
 

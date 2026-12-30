@@ -19,6 +19,7 @@
     </source>
     <php>
         <env name="APP_ENV" value="testing"/>
+        <env name="APP_KEY" value="base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="/>
         <env name="APP_MAINTENANCE_DRIVER" value="file"/>
         <env name="BCRYPT_ROUNDS" value="4"/>
         <env name="BROADCAST_CONNECTION" value="null"/>
@@ -32,5 +33,16 @@
         <env name="PULSE_ENABLED" value="false"/>
         <env name="TELESCOPE_ENABLED" value="false"/>
         <env name="NIGHTWATCH_ENABLED" value="false"/>
+        <env name="NOMBA_ENVIRONMENT" value="sandbox"/>
+        <env name="NOMBA_ACCOUNT_ID" value="acc-test"/>
+        <env name="NOMBA_CLIENT_ID" value="client-test"/>
+        <env name="NOMBA_CLIENT_SECRET" value="secret-test"/>
+        <env name="NOMBA_WEBHOOK_SIGNATURE_KEY" value="SampleSignatureKey123"/>
+        <env name="MONNIFY_ENVIRONMENT" value="sandbox"/>
+        <env name="MONNIFY_API_KEY" value="MK_TEST_KEY"/>
+        <env name="MONNIFY_SECRET_KEY" value="91MUDL9N6U3BQRXBQ2PJ9M0PW4J22M1Y"/>
+        <env name="MONNIFY_CONTRACT_CODE" value="CONTRACT-1"/>
+        <env name="MONNIFY_WALLET_ACCOUNT_NUMBER" value="9876543210"/>
+        <env name="PAYSTACK_SECRET_KEY" value="sk_test_abc"/>
     </php>
 </phpunit>

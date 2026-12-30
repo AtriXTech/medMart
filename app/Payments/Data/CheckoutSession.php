@@ -10,6 +10,7 @@ final readonly class CheckoutSession
         public string $authorizationUrl,
         public string $reference,
         public ?string $gatewayReference = null,
+        public bool $referenceIsTransactionId = false,
     ) {
     }
 }

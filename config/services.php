@@ -51,6 +51,21 @@ return [
         'webhook_tolerance' => (int) env('NOMBA_WEBHOOK_TOLERANCE', 0),
     ],
 
+    'monnify' => [
+        'environment' => env('MONNIFY_ENVIRONMENT', env('APP_ENV') === 'production' ? 'production' : 'sandbox'),
+        'api_key' => env('MONNIFY_API_KEY'),
+        'secret_key' => env('MONNIFY_SECRET_KEY'),
+        'contract_code' => env('MONNIFY_CONTRACT_CODE'),
+        'wallet_account_number' => env('MONNIFY_WALLET_ACCOUNT_NUMBER'),
+        'base_url' => env('MONNIFY_BASE_URL'),
+        'payment_description' => env('MONNIFY_PAYMENT_DESCRIPTION', env('APP_NAME', 'MedMart')),
+        'callback_url' => env('MONNIFY_CALLBACK_URL', env('PAYSTACK_CALLBACK_URL', rtrim((string) env('APP_URL'), '/') . '/payment-callback')),
+        'customer_callback_url' => env('MONNIFY_CUSTOMER_CALLBACK_URL', env('PAYSTACK_CUSTOMER_CALLBACK_URL', rtrim((string) env('APP_URL'), '/') . '/customer/payment-callback')),
+        'webhook_allowed_ips' => env('MONNIFY_WEBHOOK_ALLOWED_IPS'),
+        'timeout' => (int) env('MONNIFY_HTTP_TIMEOUT', 20),
+        'connect_timeout' => (int) env('MONNIFY_HTTP_CONNECT_TIMEOUT', 5),
+    ],
+
     'slack' => [
         'notifications' => [
             'bot_user_oauth_token' => env('SLACK_BOT_USER_OAUTH_TOKEN'),

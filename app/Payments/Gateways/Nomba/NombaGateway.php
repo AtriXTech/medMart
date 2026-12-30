@@ -14,6 +14,7 @@ use App\Payments\Data\TransferWebhook;
 use App\Payments\Data\VerifiedCharge;
 use App\Payments\Enums\ChargeState;
 use App\Payments\Enums\Gateway;
+use App\Payments\Enums\GatewayRole;
 use App\Payments\Enums\TransferState;
 use App\Payments\Exceptions\GatewayException;
 use App\Settlement\Support\Money;
@@ -46,6 +47,11 @@ final class NombaGateway implements PaymentGateway
     public function isConfigured(): bool
     {
         return $this->config->isConfigured();
+    }
+
+    public function isConfiguredFor(GatewayRole $role): bool
+    {
+        return $this->isConfigured();
     }
 
     public function missingConfiguration(): array

@@ -11,7 +11,7 @@
                                 <button
                                     type="button"
                                     wire:click="mountAction('switchGateway', { role: '{{ $role['key'] }}', gateway: '{{ $card['key'] }}' })"
-                                    @disabled(! $card['enabled'] || ! $card['configured'])
+                                    @disabled(! $card['enabled'] || ! $card['ready'][$role['key']])
                                     class="rounded-lg border border-[#2775E4] px-3 py-1.5 text-[13px] font-semibold text-[#2775E4] transition hover:bg-[#2775E4] hover:text-white disabled:cursor-not-allowed disabled:border-[#171E26]/15 disabled:text-[#171E26]/30 disabled:hover:bg-transparent disabled:hover:text-[#171E26]/30"
                                 >
                                     Switch to {{ $card['label'] }}
@@ -93,7 +93,7 @@
                     @if (isset($connection[$card['key']]))
                         <div class="mt-4 rounded-lg p-3 text-[13px] {{ $connection[$card['key']]['ok'] ? 'bg-[#E9F8EF] text-[#1F7A44]' : 'bg-[#FDEDEC] text-[#9C3A32]' }}">
                             {{ $connection[$card['key']]['message'] }}
-                            @if ($connection[$card['key']]['ok'])
+                            @if ($connection[$card['key']]['ok'] && isset($connection[$card['key']]['balance']))
                                 <span class="block font-semibold">Balance: ₦{{ $connection[$card['key']]['balance'] }}</span>
                             @endif
                         </div>

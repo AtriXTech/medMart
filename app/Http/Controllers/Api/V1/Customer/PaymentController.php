@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Api\V1\Customer;
 use App\Http\Controllers\Controller;
 use App\Models\Order;
 use App\Models\Payment;
+use App\Payments\Support\CallbackReference;
 use App\Services\Payments\PaymentService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -28,13 +29,11 @@ class PaymentController extends Controller
 
     public function verify(Request $request): JsonResponse
     {
-        $request->validate([
-            'reference' => ['required_without:orderReference', 'nullable', 'string', 'max:255'],
-            'orderReference' => ['nullable', 'string', 'max:255'],
+        $request->validate(CallbackReference::rules() + [
             'order_id' => ['nullable', 'integer', 'exists:orders,id'],
         ]);
 
-        $reference = $request->string('reference')->toString() ?: $request->string('orderReference')->toString();
+        $reference = CallbackReference::from($request);
 
         $order = $request->filled('order_id')
             ? Order::query()->find($request->integer('order_id'))

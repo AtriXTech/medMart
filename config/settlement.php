@@ -47,6 +47,12 @@ return [
         'flat_kobo' => 10000,
         'flat_threshold_kobo' => 250000,
         'cap_kobo' => 200000,
+        'monnify' => [
+            'percent' => (float) env('MONNIFY_FEE_PERCENT', 1.5),
+            'flat_kobo' => (int) env('MONNIFY_FEE_FLAT_KOBO', 0),
+            'flat_threshold_kobo' => 0,
+            'cap_kobo' => (int) env('MONNIFY_FEE_CAP_KOBO', 200000),
+        ],
         'nomba' => [
             'percent' => (float) env('NOMBA_FEE_PERCENT', 1.4),
             'flat_kobo' => (int) env('NOMBA_FEE_FLAT_KOBO', 0),

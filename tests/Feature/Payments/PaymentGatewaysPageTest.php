@@ -204,6 +204,6 @@ it('counts in-flight transfers per gateway and treats legacy rows without a gate
         ->assertViewHas('cards', function (array $cards): bool {
             $counts = collect($cards)->pluck('in_flight', 'key')->all();
 
-            return $counts === ['paystack' => 2, 'nomba' => 1];
+            return $counts === ['paystack' => 2, 'nomba' => 1, 'monnify' => 0];
         });
 });

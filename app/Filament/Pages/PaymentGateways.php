@@ -62,7 +62,7 @@ class PaymentGateways extends Page
                         $gateway,
                         auth()->id(),
                         (string) $data['reason'],
-                        $manager->for($gateway)->isConfigured()
+                        $manager->for($gateway)->isConfiguredFor($role)
                     );
                 } catch (GatewaySwitchException $exception) {
                     Notification::make()->title('Gateway not switched')->body($exception->getMessage())->danger()->send();
@@ -154,11 +154,16 @@ class PaymentGateways extends Page
         $started = microtime(true);
 
         try {
-            $balance = $driver->balanceKobo();
-            $this->connection[$gateway->value] = [
-                'ok' => true,
+            $result = ['ok' => true];
+
+            if ($driver->isConfiguredFor(GatewayRole::Payouts)) {
+                $result['balance'] = number_format($driver->balanceKobo() / 100, 2);
+            } else {
+                $driver->listBanks();
+            }
+
+            $this->connection[$gateway->value] = $result + [
                 'message' => 'Connected in ' . (int) round((microtime(true) - $started) * 1000) . ' ms',
-                'balance' => number_format($balance / 100, 2),
             ];
         } catch (Throwable $exception) {
             report($exception);
@@ -184,6 +189,10 @@ class PaymentGateways extends Page
                 'label' => $gateway->label(),
                 'configured' => $driver->isConfigured(),
                 'missing' => $driver->missingConfiguration(),
+                'ready' => array_combine(
+                    array_map(static fn (GatewayRole $role): string => $role->value, GatewayRole::cases()),
+                    array_map(static fn (GatewayRole $role): bool => $driver->isConfiguredFor($role), GatewayRole::cases())
+                ),
                 'warnings' => $driver->configurationWarnings(),
                 'test_mode' => $driver->isTestMode(),
                 'enabled' => $settings->isEnabled($gateway),
@@ -287,6 +296,9 @@ class PaymentGateways extends Page
             ],
             Gateway::Nomba => [
                 'Payments and transfers' => url('/api/v1/webhooks/nomba'),
+            ],
+            Gateway::Monnify => [
+                'Payments and transfers' => url('/api/v1/webhooks/monnify'),
             ],
         };
     }

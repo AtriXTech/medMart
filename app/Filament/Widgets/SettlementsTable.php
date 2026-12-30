@@ -100,7 +100,7 @@ class SettlementsTable extends TableWidget
 
                 SelectFilter::make('gateway')
                     ->label('Gateway')
-                    ->options(['paystack' => 'Paystack', 'nomba' => 'Nomba'])
+                    ->options(collect(\App\Payments\Enums\Gateway::cases())->mapWithKeys(fn (\App\Payments\Enums\Gateway $gateway): array => [$gateway->value => $gateway->label()])->all())
                     ->query(function (Builder $query, array $data): Builder {
                         $value = $data['value'] ?? null;
 

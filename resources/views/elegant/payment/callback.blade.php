@@ -86,7 +86,7 @@
 
         async function verifyPayment() {
             const urlParams = new URLSearchParams(window.location.search);
-            const reference = urlParams.get('reference') || urlParams.get('trxref') || urlParams.get('orderReference');
+            const reference = urlParams.get('reference') || urlParams.get('trxref') || urlParams.get('orderReference') || urlParams.get('paymentReference') || urlParams.get('transactionReference');
 
             if (!reference) {
                 showError('No payment reference found.');
