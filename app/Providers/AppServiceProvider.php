@@ -17,7 +17,8 @@ class AppServiceProvider extends ServiceProvider
     {
         ResetPassword::createUrlUsing(function ($notifiable, string $token) {
             return config('app.frontend_url')
-                . '/reset-password?token=' . $token
+                // . '/reset-password?token=' . $token
+                . ($notifiable instanceof \App\Models\Customer ? '/customer' : '/staff') . '/reset-password?token=' . $token
                 . '&email=' . urlencode($notifiable->getEmailForPasswordReset());
         });
     }
