@@ -7,7 +7,7 @@
 
         <div class="relative z-10 w-full max-w-md bg-white/60 backdrop-blur-xl border border-white/60 shadow-lg rounded-2xl p-6 md:p-10">
             <div class="alert alert-error" id="forgot-error" style="display: none;"></div>
-    <div class="alert alert-success" id="forgot-success" style="display: none;"></div>
+    <div class="alert alert-success" id="forgot-success" style="display: none; text-green-400"></div>
     
             <div class="h-12 w-12 rounded-xl bg-[#DBEBFB] flex items-center justify-center">
                 <i class="ph ph-lock-key text-[#2775E4] text-2xl"></i>
